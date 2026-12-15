@@ -3754,6 +3754,7 @@
     // Mensajes para los códigos que devuelve el Worker: así se ve la causa exacta de un canal que no abre.
     const MENSAJES_CODIGO_WORKER = {
       PAQUETE_INSUFICIENTE: "Este contenido está en Doble Play 50",
+      CANAL_NO_DISPONIBLE: "Este canal no está disponible",
       FUENTE_NO_PERMITIDA: "La fuente de este canal no está autorizada en el servidor",
       REDIRECCION_NO_PERMITIDA: "La fuente de este canal redirige a un destino no autorizado",
       FUENTE_NO_DISPONIBLE: "La fuente de este canal no responde",
@@ -3781,7 +3782,8 @@
         const texto = MENSAJES_CODIGO_WORKER[codigoWorker];
         return codigoWorker === "PAQUETE_INSUFICIENTE" ? `${texto}.` : `${texto} (código ${codigoWorker}).`;
       }
-      if (codigoHttp === 403) return "Este contenido está en Doble Play 50.";
+      // Un 403 sin código conocido no es necesariamente de paquete: no se atribuye a Doble Play 50.
+      if (codigoHttp === 403) return "Este canal no está disponible.";
       if (codigoWorker) return `No se pudo abrir este canal (código ${codigoWorker}).`;
       if (!data || !data.fatal) return null;
       if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
