@@ -1,1 +1,4115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VGA TV · Panel Personal · v5.7.1</title>
+  <meta name="theme-color" content="#0a0e27" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    :root {
+      --bg-dark: #060714;
+      --bg-panel: rgba(20, 24, 50, 0.6);
+      --cyan: #00d2ff;
+      --purple: #9d4edd;
+      --green: #00f5d4;
+      --text-main: #f3f4f6;
+      --text-muted: #a0aabf;
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --gold: #f5c518;
+      --gold-dark: #d4af37;
+      --red-nav: #dc2626;
+      --logo-oficial: url("./logo-vga.webp");
+    }
 
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(157, 78, 221, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 100% 100%, rgba(0, 210, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 0% 50%, rgba(220, 38, 38, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 100% 20%, rgba(245, 197, 24, 0.08) 0%, transparent 45%),
+        linear-gradient(180deg, #060714 0%, #0a0e27 100%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      padding: 24px 14px;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Nieve cayendo */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .snowflake {
+      position: absolute;
+      top: -20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 8px 1px rgba(255, 255, 255, 0.85);
+      animation-name: snowFall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+      will-change: transform;
+    }
+    @keyframes snowFall {
+      0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translate3d(35px, 105vh, 0) rotate(360deg); opacity: 0; }
+    }
+
+    /* Luces navideñas */
+    .christmas-lights {
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      padding: 6px 12px;
+      background: #04050f;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+      position: relative;
+      z-index: 20;
+      margin: -24px -14px 20px;
+    }
+    .christmas-lights span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #dc2626;
+      box-shadow: 0 0 8px 2px rgba(220, 38, 38, 0.75);
+      animation: twinkleLight 1.9s ease-in-out infinite;
+    }
+    .christmas-lights span:nth-child(3n+2) {
+      background: #22c55e;
+      box-shadow: 0 0 8px 2px rgba(34, 197, 94, 0.75);
+      animation-delay: .45s;
+    }
+    .christmas-lights span:nth-child(3n+3) {
+      background: #fcd34d;
+      box-shadow: 0 0 8px 2px rgba(252, 211, 77, 0.85);
+      animation-delay: .9s;
+    }
+    @keyframes twinkleLight {
+      0%, 100% { opacity: .5; transform: scale(.85); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(14, 19, 44, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(10px);
+      animation: fadeInDown 0.8s ease;
+      position: relative;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-star {
+      position: absolute;
+      color: #f5c518;
+      opacity: .75;
+      text-shadow: 0 0 10px rgba(245, 197, 24, 0.9);
+      animation: twinkleStar 2.8s ease-in-out infinite;
+      pointer-events: none;
+      font-size: 14px;
+    }
+    @keyframes twinkleStar {
+      0%, 100% { opacity: .35; transform: scale(.85) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.15) rotate(180deg); }
+    }
+
+    .top-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 210, 255, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 210, 255, 0.45);
+      border-radius: 9999px;
+      padding: 5px 12px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      box-shadow: 0 0 12px rgba(0, 210, 255, 0.2);
+    }
+    .version-pill:hover {
+      background: rgba(0, 210, 255, 0.25);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .logo-esquina {
+      flex: 0 0 auto;
+      z-index: 3;
+      width: 44px;
+      height: 44px;
+      background: var(--logo-oficial) center / contain no-repeat;
+      border-radius: 10px;
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.25);
+    }
+
+    /* Cortina / carrusel */
+    .curtain-section {
+      margin: 0 auto 24px;
+      padding: 16px 14px 14px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(16, 22, 48, 0.72) 0%, rgba(10, 14, 34, 0.82) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.22);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      animation: fadeInUp 0.7s ease;
+    }
+
+    .curtain-header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .curtain-kicker {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    .curtain-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .curtain-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      justify-content: flex-start;
+      padding: 4px 2px 10px;
+      scrollbar-width: none;
+    }
+    .curtain-pills::-webkit-scrollbar { display: none; }
+
+    @media (min-width: 760px) {
+      .curtain-pills {
+        justify-content: center;
+      }
+    }
+
+    .curtain-pill {
+      flex: 0 0 auto;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-glass);
+      background: rgba(15, 20, 44, 0.85);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .curtain-pill.activo {
+      background: linear-gradient(90deg, rgba(0, 210, 255, 0.24), rgba(157, 78, 221, 0.28));
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(0, 210, 255, 0.25);
+    }
+
+    .curtain-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .curtain-track {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 10px calc(50% - 125px);
+      width: 100%;
+      scrollbar-width: none;
+    }
+    .curtain-track::-webkit-scrollbar { display: none; }
+
+    .curtain-card {
+      flex: 0 0 250px;
+      scroll-snap-align: center;
+      border-radius: 18px;
+      padding: 16px 14px 14px;
+      background: linear-gradient(180deg, rgba(20, 28, 60, 0.9) 0%, rgba(12, 16, 38, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      text-align: center;
+      position: relative;
+      cursor: pointer;
+      transform: scale(0.92);
+      opacity: 0.68;
+      transition: transform 0.28s ease, opacity 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .curtain-card.activo {
+      transform: scale(1);
+      opacity: 1;
+      border-color: var(--cyan);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 22px rgba(0, 210, 255, 0.26);
+    }
+
+    .curtain-card-badge {
+      align-self: center;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(0, 245, 212, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(0, 245, 212, 0.28);
+    }
+
+    .curtain-card.activo .curtain-card-badge {
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .curtain-logo-box {
+      height: 76px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .curtain-logo-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+    }
+
+    .curtain-card-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.2;
+      color: #fff;
+    }
+
+    .curtain-card-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .curtain-play-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .curtain-card.activo .curtain-play-btn {
+      background: linear-gradient(90deg, #00c896, #00a8e8);
+      border-color: transparent;
+      color: #04131c;
+      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.35);
+    }
+
+    .curtain-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(10, 14, 34, 0.88);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .curtain-arrow:hover {
+      border-color: var(--cyan);
+      transform: translateY(-50%) scale(1.06);
+    }
+    .curtain-arrow.prev { left: 4px; }
+    .curtain-arrow.next { right: 4px; }
+
+    .curtain-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .curtain-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .curtain-dot.activo {
+      width: 20px;
+      background: var(--cyan);
+    }
+
+    .curtain-hint {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 10px 20px;
+      border-radius: 24px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .tab-btn.activo {
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 15px rgba(0, 210, 255, 0.25);
+    }
+
+    .search-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+      animation: fadeInUp 0.8s ease;
+    }
+
+    .buscador {
+      width: 100%;
+      max-width: 500px;
+      padding: 12px 18px;
+      border-radius: 30px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .buscador::placeholder { color: var(--text-muted); }
+
+    .buscador:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
+      background: rgba(20, 24, 50, 0.8);
+    }
+
+    #estado {
+      text-align: center;
+      color: var(--cyan);
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 14px;
+      animation: fadeIn 1s ease;
+    }
+
+    @media (max-width: 520px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+
+    .canal-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 16px 12px;
+      border-radius: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .canal-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 3px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .canal-btn:hover {
+      transform: translateY(-4px);
+      border-color: rgba(157, 78, 221, 0.55);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 210, 255, 0.12);
+    }
+
+    .canal-btn:hover::before { opacity: 1; }
+
+    .logo-wrap {
+      width: 100%;
+      height: 68px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .canal-logo {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    }
+
+    .logo-fallback {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 1px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--green);
+      background: rgba(0, 245, 212, 0.1);
+      padding: 3px 8px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .nombre {
+      font-weight: 600;
+      font-size: 0.92rem;
+      line-height: 1.25;
+      display: block;
+    }
+
+    .paginacion {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .paginacion.visible {
+      display: flex;
+    }
+
+    .btn-siguiente {
+      padding: 11px 24px;
+      border-radius: 24px;
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 15px rgba(0, 210, 255, 0.25);
+    }
+
+    .btn-siguiente:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(0, 210, 255, 0.4);
+    }
+
+    .pagina-info {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Bitácora de cambios y versiones */
+    .changelog-section {
+      margin: 28px auto 10px;
+      border-radius: 18px;
+      background: rgba(13, 18, 42, 0.82);
+      border: 1px solid rgba(0, 210, 255, 0.2);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .changelog-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      background: linear-gradient(90deg, rgba(0, 210, 255, 0.1), rgba(157, 78, 221, 0.12));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .changelog-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .changelog-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .changelog-current-badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #fff;
+    }
+
+    .changelog-toggle {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      background: rgba(15, 20, 44, 0.85);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .changelog-toggle:hover {
+      background: rgba(0, 210, 255, 0.18);
+      color: #fff;
+    }
+
+    .changelog-body {
+      padding: 14px 18px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .changelog-body.colapsado {
+      display: none;
+    }
+
+    .changelog-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(20, 26, 56, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .changelog-item.actual {
+      border-color: rgba(0, 245, 212, 0.42);
+      background: linear-gradient(180deg, rgba(0, 245, 212, 0.08) 0%, rgba(20, 26, 56, 0.78) 100%);
+    }
+
+    .changelog-item-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .changelog-ver {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .changelog-item.actual .changelog-ver {
+      color: var(--green);
+    }
+
+    .changelog-tag {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .changelog-item.actual .changelog-tag {
+      background: rgba(0, 245, 212, 0.16);
+      color: var(--green);
+    }
+
+    .changelog-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-main);
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    .changelog-list li {
+      margin-bottom: 3px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 5, 15, 0.9);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.oculto {
+      display: none !important;
+    }
+
+    .modal.activo {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .box {
+      width: 100%;
+      max-width: 1000px;
+      background: #0b0f26;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-glass);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(157, 78, 221, 0.2), 0 0 0 1px rgba(212, 175, 55, 0.12);
+      position: relative;
+    }
+
+    .barra {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    #titulo {
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: var(--cyan);
+    }
+
+    .cerrar {
+      background: rgba(220, 38, 38, 0.1);
+      color: #f87171;
+      border: 1px solid rgba(220, 38, 38, 0.3);
+      border-radius: 8px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-weight: 600;
+      font-family: inherit;
+      transition: all 0.3s ease;
+    }
+
+    .cerrar:hover {
+      background: #dc2626;
+      color: #fff;
+      box-shadow: 0 0 15px rgba(220, 38, 38, 0.5);
+    }
+
+    .wrap {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      background: #000;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      outline: none;
+    }
+
+    .epg-panel {
+      padding: 14px 20px 16px;
+      background: linear-gradient(180deg, rgba(16, 21, 46, 0.92) 0%, rgba(10, 14, 32, 0.98) 100%);
+      border-top: 1px solid rgba(0, 210, 255, 0.18);
+    }
+
+    .epg-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .epg-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--green);
+      background: rgba(0, 245, 212, 0.12);
+      border: 1px solid rgba(0, 245, 212, 0.25);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .epg-hora {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .epg-programa-actual {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      margin: 0 0 4px;
+    }
+
+    .epg-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+      line-height: 1.35;
+    }
+
+    .epg-siguiente {
+      font-size: 0.8rem;
+      color: var(--cyan);
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .epg-progress {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .epg-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      transition: width 0.5s ease;
+    }
+
+    .footer-nav {
+      text-align: center;
+      padding: 20px 12px 8px;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      position: relative;
+      z-index: 2;
+      letter-spacing: 0.5px;
+    }
+    .footer-nav .festivo-tit {
+      display: block;
+      font-weight: 900;
+      color: var(--gold);
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      text-shadow: 0 0 12px rgba(245, 197, 24, 0.35);
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-dark); }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(var(--cyan), var(--purple));
+      border-radius: 10px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .snow-layer, .christmas-lights span, .hero-star, .login-waves::before, .login-waves::after { animation: none !important; }
+      .snow-layer { display: none; }
+    }
+
+    /* Pantalla de carga inicial */
+    .carga-inicial {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 5, 15, 0.94);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .carga-inicial.oculto {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .carga-caja {
+      text-align: center;
+      min-width: 260px;
+      max-width: 90vw;
+      padding: 28px 32px;
+      border-radius: 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-glass);
+    }
+
+    .carga-spinner {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.12);
+      border-top-color: var(--cyan);
+      border-right-color: var(--purple);
+      animation: cargaGiro 0.9s linear infinite;
+    }
+
+    @keyframes cargaGiro { to { transform: rotate(360deg); } }
+
+    .carga-titulo {
+      margin: 0 0 6px;
+      color: var(--text-main);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .carga-detalle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .carga-logo {
+      display: block;
+      width: min(140px, 48vw);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 14px;
+      background: var(--logo-oficial) center / contain no-repeat;
+      border-radius: 16px;
+    }
+
+    .carga-progreso-wrap {
+      width: min(280px, 78vw);
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin: 12px auto 6px;
+    }
+
+    .carga-progreso-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.25s ease;
+    }
+
+    .carga-porcentaje {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .pin-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2500;
+      background: rgba(4, 5, 15, 0.86);
+      backdrop-filter: blur(12px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-modal.activo {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+    .pin-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 26px 24px;
+      border-radius: 20px;
+      background: rgba(18, 23, 52, 0.78);
+      border: 1px solid rgba(241, 91, 181, 0.42);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(157, 78, 221, 0.24);
+      backdrop-filter: blur(18px);
+      text-align: center;
+    }
+    .pin-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #f9a8d4;
+      background: rgba(241, 91, 181, 0.16);
+      border: 1px solid rgba(241, 91, 181, 0.38);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .pin-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      color: #fff;
+    }
+    .pin-card p {
+      margin: 0 0 14px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .pin-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(8, 11, 28, 0.85);
+      color: #fff;
+      font-size: 1.25rem;
+      letter-spacing: 0.45em;
+      text-align: center;
+      outline: none;
+    }
+    .pin-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.28);
+    }
+    .pin-error {
+      min-height: 18px;
+      margin: 8px 0 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #f87171;
+    }
+    .pin-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .pin-btn-cancel {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pin-btn-ok {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Pantalla de Login Glassmorphism */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(157, 78, 221, 0.24) 0%, transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(0, 210, 255, 0.18) 0%, transparent 55%),
+        linear-gradient(180deg, rgba(6, 7, 20, 0.96) 0%, rgba(10, 14, 39, 0.98) 100%);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+    }
+    .login-overlay.oculto {
+      display: none;
+    }
+    .login-waves {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.45;
+    }
+    .login-waves::before,
+    .login-waves::after {
+      content: "";
+      position: absolute;
+      left: -25%;
+      width: 150%;
+      height: 260px;
+      border-radius: 45%;
+      background: radial-gradient(ellipse at center, rgba(0, 210, 255, 0.28), rgba(157, 78, 221, 0.16), transparent 72%);
+      animation: vgaWave 9s ease-in-out infinite alternate;
+    }
+    .login-waves::before {
+      bottom: -110px;
+    }
+    .login-waves::after {
+      top: -120px;
+      animation-delay: -4s;
+    }
+    @keyframes vgaWave {
+      0%   { transform: translateX(-4%) rotate(-2deg) scale(1); }
+      100% { transform: translateX(4%) rotate(2deg) scale(1.06); }
+    }
+    .login-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 400px;
+      padding: 32px 28px 26px;
+      border-radius: 22px;
+      background: rgba(18, 23, 52, 0.72);
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(0, 210, 255, 0.16);
+      backdrop-filter: blur(18px);
+      text-align: center;
+      animation: fadeInUp 0.5s ease;
+    }
+    .login-logo {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 12px;
+      background: var(--logo-oficial) center / contain no-repeat;
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(0, 210, 255, 0.3);
+    }
+    .login-brand {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--cyan), #fff, var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .login-slogan {
+      margin: 2px 0 18px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+    }
+    .login-field {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+    .login-field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--cyan);
+      margin-bottom: 5px;
+    }
+    .login-field input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(8, 11, 28, 0.78);
+      color: #fff;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .login-field input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.25);
+    }
+    .login-error {
+      min-height: 18px;
+      margin: 4px 0 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #f87171;
+    }
+    .login-btn {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      box-shadow: 0 8px 22px rgba(0, 210, 255, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(0, 210, 255, 0.45);
+    }
+    .login-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+      transform: none;
+    }
+    .login-ver {
+      margin-top: 14px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .app-protegida.bloqueada {
+      display: none;
+    }
+
+    .user-session-bar {
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(0, 245, 212, 0.12);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      color: var(--green);
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.25;
+      max-width: 100%;
+    }
+    .btn-salir {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      background: rgba(220, 38, 38, 0.16);
+      color: #fca5a5;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex: 0 0 auto;
+    }
+    .btn-salir:hover {
+      background: #dc2626;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.45);
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 12px;
+      }
+      .header-left {
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .user-session-bar {
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .user-pill {
+        font-size: 0.72rem;
+        padding: 5px 10px;
+      }
+    }
+    /* ===== Ajustes de estética (solo CSS, sin cambios de funcionamiento) ===== */
+
+    /* Foco visible para teclado; no cambia el aspecto con mouse ni con toque */
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    .buscador:focus-visible,
+    .login-field input:focus-visible,
+    .pin-input:focus-visible {
+      outline-offset: 0;
+    }
+
+    @media (max-width: 600px) {
+      /* Encabezado: la decoración no tapa el badge de versión */
+      .hero-star { display: none; }
+
+      /* Barra de sesión: "Salir" queda a la derecha en la misma fila cuando hay espacio */
+      .user-session-bar { justify-content: flex-start; }
+      .user-pill { min-height: 30px; }
+      .btn-salir {
+        margin-left: auto;
+        min-height: 36px;
+        padding: 8px 16px;
+      }
+
+      /* Carrusel: flechas a los lados de la pista (no sobre las tarjetas), con área de toque de 40 px */
+      .curtain-stage { gap: 6px; container-type: inline-size; --cw: min(250px, calc(100cqi - 92px)); }
+      .curtain-track {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        /* La tarjeta ocupa el ancho de la pista en pantallas angostas y queda centrada */
+        padding: 10px calc((100cqi - 92px - var(--cw)) / 2);
+      }
+      .curtain-card { flex: 0 0 var(--cw); }
+      .curtain-arrow {
+        position: static;
+        transform: none;
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+      }
+      .curtain-arrow:hover { transform: none; }
+      .curtain-arrow.prev,
+      .curtain-arrow.next { left: auto; right: auto; }
+
+      /* Pestañas y chips con área de toque cómoda */
+      .tab-btn { min-height: 44px; padding: 10px 16px; }
+      .curtain-pill { min-height: 40px; }
+    }
+
+    /* Quien desactiva animaciones en su sistema ve la página estática */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .snowflake { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <dialog id="selectorSenal" style="background:#10152e;color:white;border:1px solid #00d2ff;border-radius:18px;width:min(90vw,420px);max-height:80vh;overflow:auto;padding:20px">
+    <h2 id="tituloSenal"></h2><p>Elige una señal. La programación puede variar.</p>
+    <div id="listaSenales" style="display:grid;gap:8px"></div>
+    <button class="tab-btn" onclick="this.closest('dialog').close()">Cancelar</button>
+  </dialog>
+  <!-- Pantalla de Login a pantalla completa -->
+  <div id="loginOverlay" class="login-overlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="login-waves" aria-hidden="true"></div>
+    <form id="loginForm" class="login-card" onsubmit="manejarLogin(event)">
+      <div class="login-logo" role="img" aria-label="Logo VGA Fibra"></div>
+      <h1 id="loginTitle" class="login-brand">VGA TV</h1>
+      <p class="login-slogan">Con el poder de la fibra óptica</p>
+
+      <div class="login-field">
+        <label for="loginUsuario">Usuario</label>
+        <input id="loginUsuario" type="text" autocomplete="username" placeholder="Ingresa tu usuario" required />
+      </div>
+
+      <div class="login-field">
+        <label for="loginPassword">Contraseña</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña" required />
+      </div>
+
+      <p id="loginError" class="login-error" role="alert"></p>
+
+      <button type="submit" class="login-btn">Ingresar</button>
+      <div class="login-ver">Acceso seguro · VGA TV v5.7.1</div>
+    </form>
+  </div>
+
+  <div id="appProtegida" class="app-protegida bloqueada">
+
+  <!-- Nieve decorativa -->
+  <div id="snowLayer" class="snow-layer" aria-hidden="true"></div>
+
+  <!-- Luces navideñas -->
+  <div class="christmas-lights" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <div class="container">
+    <header>
+      <span class="hero-star" style="top:6%; left:8%;" aria-hidden="true">✦</span>
+      <span class="hero-star" style="top:14%; right:10%; animation-delay:1.1s;" aria-hidden="true">✦</span>
+      <span class="hero-star" style="bottom:10%; left:18%; animation-delay:2.1s;" aria-hidden="true">✦</span>
+      <span class="hero-star" style="bottom:16%; right:16%; animation-delay:1.6s;" aria-hidden="true">✦</span>
+
+      <div class="header-left">
+        <div class="logo-esquina" role="img" aria-label="Logo VGA Fibra"></div>
+        <div class="top-badges">
+          <button id="badgeVersion" type="button" class="version-pill" disabled aria-label="Versión de VGA TV">
+            v5.7.1
+          </button>
+        </div>
+      </div>
+
+      <div class="user-session-bar">
+        <span id="usuarioActivoBadge" class="user-pill">● Sesión</span>
+        <span id="contadorPlan" class="user-pill" style="display:none;"></span>
+        <span id="badgeResiliencia" class="user-pill">🛡️ Resiliencia Activa</span>
+        <button type="button" class="btn-salir" onclick="cerrarSesion()" title="Cerrar sesión">Salir</button>
+      </div>
+    </header>
+
+    <!-- Cortina de canales destacados -->
+    <section id="curtainSection" class="curtain-section" aria-label="Canales principales en vivo">
+      <div class="curtain-header">
+        <span class="curtain-kicker">TV Abierta Nacional</span>
+        <h2 class="curtain-title">Canales principales en vivo</h2>
+      </div>
+
+      <div id="curtainPills" class="curtain-pills"></div>
+
+      <div class="curtain-stage">
+        <button type="button" class="curtain-arrow prev" aria-label="Canal anterior" onclick="moverCortina(-1)">‹</button>
+        <div id="curtainTrack" class="curtain-track"></div>
+        <button type="button" class="curtain-arrow next" aria-label="Canal siguiente" onclick="moverCortina(1)">›</button>
+      </div>
+
+      <div id="curtainDots" class="curtain-dots"></div>
+      <p class="curtain-hint">Desliza o toca una tarjeta lateral para cambiar de canal</p>
+    </section>
+
+    <!-- Pestañas -->
+    <div class="tabs">
+      <button id="btnRecomendados" type="button" class="tab-btn activo" onclick="cambiarSeccion('recomendados')">Principal</button>
+    </div>
+
+    <div class="search-container">
+      <input id="buscar" class="buscador" type="search" placeholder="🔍 Buscar canal o categoría..." />
+    </div>
+
+    <div class="search-container"><select id="filtroCategoria" class="buscador" aria-label="Categoría"><option value="">Todas las categorías</option></select></div>
+    <p id="estado">Cargando canales...</p>
+
+    <div id="grid" class="grid"></div>
+
+    <div id="paginacion" class="paginacion">
+      <span id="paginaInfo" class="pagina-info"></span>
+      <button id="btnSiguiente" type="button" class="btn-siguiente" onclick="siguienteBloque()">Siguiente →</button>
+    </div>
+
+
+
+    <!-- Footer festivo -->
+    <div class="footer-nav">
+      <span class="festivo-tit">🎄 ¡Felices Fiestas! 🎁</span>
+      <span id="footerVersion">VGA TV · Panel Personal · Versión v5.7.1 · Con el poder de la fibra óptica</span>
+    </div>
+  </div>
+
+  </div>
+
+  <!-- Pantalla de carga inicial -->
+  <div id="cargaInicial" class="carga-inicial oculto" role="status" aria-live="polite">
+    <div class="carga-caja">
+      <div class="carga-logo" role="img" aria-label="VGA Fibra"></div>
+      <div style="display:inline-block;margin-bottom:12px;padding:6px 14px;border-radius:999px;background:linear-gradient(90deg,rgba(0,245,212,0.16),rgba(0,210,255,0.18));border:1px solid rgba(0,245,212,0.45);color:#00f5d4;font-size:0.85rem;font-weight:800;letter-spacing:0.5px;">
+        🧬 Evolución Doble Play de VGA
+      </div>
+      <div class="carga-spinner" aria-hidden="true"></div>
+      <p class="carga-titulo" style="font-size:1.2rem; font-weight:800; background:linear-gradient(90deg, var(--cyan), var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:4px;">Tu conexión nos mueve</p>
+      <p id="cargaDetalle" class="carga-detalle">Sincronizando canales y programación...</p>
+      <div class="carga-progreso-wrap">
+        <div id="cargaProgresoBar" class="carga-progreso-bar"></div>
+      </div>
+      <span id="cargaPorcentaje" class="carga-porcentaje">0%</span>
+    </div>
+  </div>
+
+  <!-- Modal del reproductor -->
+  <div id="modal" class="modal">
+    <div class="box">
+      <div class="barra">
+        <span id="titulo">Canal</span>
+        <button type="button" class="cerrar" onclick="cerrar()">✕ Cerrar</button>
+      </div>
+      <div class="wrap" style="position:relative;">
+        <video id="videoEl" controls autoplay playsinline></video>
+        <div id="playerErrorBox" style="display:none;position:absolute;inset:0;background:rgba(6,8,20,0.92);color:#f3f4f6;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:10;gap:10px;">
+          <div style="font-size:1.1rem;font-weight:700;color:#f87171;">No se pudo reproducir la señal</div>
+          <p id="playerErrorMsg" style="margin:0;max-width:460px;font-size:0.86rem;color:#a0aabf;line-height:1.45;"></p>
+          <button type="button" onclick="reintentarCanalActual()" style="margin-top:6px;padding:8px 18px;border-radius:10px;border:1px solid rgba(0,210,255,0.45);background:rgba(0,210,255,0.16);color:#00d2ff;font-weight:700;cursor:pointer;">Reintentar señal</button>
+        </div>
+      </div>
+      <div id="epgPanel" class="epg-panel">
+        <div class="epg-top">
+          <span id="epgBadge" class="epg-badge">● Cartelera EPG</span>
+          <span id="epgHora" class="epg-hora">Sincronizando guía...</span>
+        </div>
+        <p id="epgActual" class="epg-programa-actual">Cargando programación del canal...</p>
+        <p id="epgDesc" class="epg-desc"></p>
+        <p id="epgSiguiente" class="epg-siguiente"></p>
+        <div class="epg-progress">
+          <div id="epgProgressBar" class="epg-progress-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Oferta para contenido bloqueado (vitrina). Sin reproductor ni trailer. -->
+  <div id="modalBloqueado" class="pin-modal" role="dialog" aria-modal="true" aria-labelledby="bloqueadoTitulo">
+    <div class="pin-card">
+      <img id="bloqueadoLogo" alt="" style="display:none;max-width:120px;max-height:80px;margin:0 auto 10px;" />
+      <h3 id="bloqueadoTitulo">Este contenido está en Doble Play 50</h3>
+      <p id="bloqueadoNombre" style="font-weight:600;"></p>
+      <p id="bloqueadoDetalle" style="font-size:0.9em;opacity:0.85;"></p>
+      <p>Desde enero: Doble Play 30 $330. Desde enero: Doble Play 50 $430. Desbloquea HBO, Sony y Zona VIP + Resiliencia Total.</p>
+      <div class="pin-actions">
+        <button type="button" class="pin-btn-cancel" onclick="cerrarModalBloqueado()">Cerrar</button>
+        <a id="bloqueadoWhatsapp" class="pin-btn-ok" href="#" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;">Quiero el Total por $100 más</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Control Parental / PIN Zona VIP -->
+  <div id="modalPinVip" class="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pinVipTitle">
+    <div class="pin-card">
+      <span class="pin-badge">🔒 Control Parental</span>
+      <h3 id="pinVipTitle">Acceso a Zona VIP</h3>
+      <p>Ingresa tu PIN de 4 dígitos para desbloquear el catálogo restringido.</p>
+      <input id="inputPinVip" class="pin-input" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="off" placeholder="••••" />
+      <p id="pinVipError" class="pin-error" role="alert"></p>
+      <div class="pin-actions">
+        <button type="button" class="pin-btn-cancel" onclick="cerrarModalPinVip()">Cancelar</button>
+        <button type="button" class="pin-btn-ok" onclick="verificarPinVip()">Confirmar PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VERSION_ACTUAL = "v5.7.1";
+
+    const LOGOS_POR_NOMBRE = [
+      {
+        patron: /\bsony\s*accion\b|\bsony\b/i,
+        url: "./sony.png"
+      },
+      {
+        patron: /\bhbo\b/i,
+        url: "./hbo.png"
+      },
+      {
+        patron: /\bclaro\s*cinema\b/i,
+        url: "./claro.png"
+      },
+      {
+        patron: /\bgolden\s*plus\b|\bgolden\b/i,
+        url: "./golden.png"
+      },
+      {
+        patron: /teleritmo/i,
+        url: "./teleritmo.png"
+      },
+      {
+        patron: /bandamax/i,
+        url: "./bandamax.png"
+      },
+      {
+        patron: /nu\s*9\s*ve/i,
+        url: "./nu9ve.png"
+      },
+      {
+        patron: /azteca\s*uno/i,
+        url: "./azteca-uno.png"
+      },
+      {
+        patron: /\bimagen\b/i,
+        url: "./imagen.png"
+      },
+      {
+        patron: /mexiquense/i,
+        url: "./mexiquense.png"
+      },
+      {
+        patron: /\baym\b/i,
+        url: "./aym-deportes.png"
+      },
+      {
+        patron: /cine\s*premium/i,
+        url: "./cine-premium.png"
+      },
+      {
+        patron: /cine\s*familiar/i,
+        url: "./cine-familiar.png"
+      }
+    ];
+
+    // Logos verificados por nombre normalizado (minúsculas y sin acentos). Solo se usan si el canal no trae logo propio.
+    const LOGOS_OFICIALES = {
+      "estrellas": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Las_Estrellas_logo_%282016%29.svg/512px-Las_Estrellas_logo_%282016%29.svg.png",
+      "investigation discovery": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/InvestigationDiscoveryLogo2020.svg/512px-InvestigationDiscoveryLogo2020.svg.png"
+    };
+
+    const BITACORA_VERSIONES = [
+      {
+        version: "v5.7.1",
+        estado: "Ajustes de estética: foco visible, botones más cómodos en celular y carrusel con flechas a los lados. Sin cambios de funcionamiento.",
+        actual: true,
+        cambios: [
+          "Foco visible con el teclado en botones, pestañas y campos.",
+          "En celular, las pestañas y los chips tienen un área de toque más grande (44 px y 40 px).",
+          "En celular, las flechas del carrusel quedan a los lados de la tarjeta y no tapan el canal.",
+          "En celular, la decoración del encabezado no tapa el badge de versión y el botón Salir queda a la derecha de la barra de sesión.",
+          "Con animaciones reducidas activadas en el sistema, la página se ve estática.",
+          "Sin cambios en el catálogo, los paquetes, el PIN de Zona VIP ni la conexión. Compatible con Worker v2.6.0."
+        ]
+      },
+      {
+        version: "v5.6.3",
+        estado: "Guía precargada al arrancar, barra de progreso que incluye la guía, promociones en la carga y reintentos de guía limitados.",
+        actual: false,
+        cambios: [
+          "La guía (EPG) se descarga al arrancar, en paralelo con la pestaña Principal.",
+          "La pantalla de carga espera la guía hasta 20 segundos; después se libera aunque falte.",
+          "La barra de progreso no llega a 100% hasta que la guía está lista.",
+          "La guía reintenta como máximo 3 veces por carga de página; después muestra 'Sin guía EPG' sin volver a bajarla.",
+          "La pantalla de carga muestra promociones que rotan mientras carga.",
+          "Compatible con Worker v2.4.3. No cambia el catálogo, los accesos ni el PIN."
+        ]
+      },
+      {
+        version: "v5.6.2",
+        estado: "PIN de Zona VIP validado con hash y botón de Ventas conectado a WhatsApp.",
+        actual: false,
+        cambios: [
+          "El PIN de Zona VIP ya no está escrito en el código; se valida contra un hash.",
+          "El botón 'Quiero el Total por $100 más' abre WhatsApp de Ventas.",
+          "El contador de canales sigue siendo el número real del plan; no hay texto fijo.",
+          "Compatible con Worker v2.4.1. No cambia el catálogo ni los accesos."
+        ]
+      },
+      {
+        version: "v5.6.1",
+        estado: "Zona VIP adulto oculto para Doble Play 30, contador real y botón de Ventas siempre visible.",
+        actual: false,
+        cambios: [
+          "Doble Play 30: Zona VIP pide PIN y muestra solo la tarjeta 'Zona VIP - Contenido Adulto - Requiere Plan 50 y PIN'. No se ven títulos ni logos adultos.",
+          "Doble Play 50: Zona VIP con PIN y sus canales.",
+          "El contador de Principal cuenta los canales que Doble Play 30 sí puede reproducir. Ya no es un texto fijo.",
+          "El botón 'Quiero el Total por $100 más' siempre aparece; abre WhatsApp cuando se configure el número de Ventas.",
+          "Compatible con Worker v2.4.1: el catálogo no envía contenido adulto a Doble Play 30."
+        ]
+      },
+      {
+        version: "v5.6.0",
+        estado: "Nada se oculta: todos los paquetes ven todas las pestañas. Lo que no incluye su plan se muestra bloqueado.",
+        actual: false,
+        cambios: [
+          "VGA PLUS y Zona VIP se muestran a Doble Play 30 como vitrina bloqueada, sin reproducción.",
+          "Al elegir un contenido bloqueado se muestra la oferta de Doble Play 50 ($430), sin trailer ni video.",
+          "Todos ven el badge fijo Resiliencia Activa. Doble Play 30 ve el contador de canales incluidos en su plan.",
+          "Doble Play 50 mantiene todo activo. Zona VIP sigue protegida con PIN para Doble Play 50."
+        ]
+      },
+      {
+        version: "v5.5.0",
+        estado: "Reemplazada por v5.6.0. La ocultación de VGA PLUS se canceló por decisión de negocio.",
+        actual: false,
+        cambios: [
+          "Doble Play 30 ya no muestra la pestaña VGA PLUS, en el panel ni en el Worker.",
+          "Claro y Golden quedan ocultos para Doble Play 30 en la pestaña Principal.",
+          "Las cuentas del paquete básico de 20 Mbps pasan a Doble Play 30 (Worker)."
+        ]
+      },
+      {
+        version: "v5.4.0",
+        estado: "Solo dos paquetes: Doble Play 30 y Doble Play 50.",
+        actual: false,
+        cambios: [
+          "Desaparece el paquete Plan 20 Mbps (internet).",
+          "La etiqueta de sesión muestra Doble Play 30 o Doble Play 50.",
+          "En VGA PLUS, Doble Play 30 no muestra HBO, Sony, Claro, Golden ni canales Premium.",
+          "Zona VIP sigue disponible solo para Doble Play 50."
+        ]
+      },
+      {
+        version: "v5.3.7",
+        estado: "Logotipos completados para canales nacionales y temáticos.",
+        actual: false,
+        cambios: [
+          "Se asignó el logo de Las Estrellas también a sus variantes con números entre paréntesis.",
+          "Se agregaron o ajustaron logos para Nu9ve, Azteca Uno, Imagen, Mexiquense, Teleritmo, AyM Deportes, Cine Premium y Cine Familiar.",
+          "Cine Familiar ahora utiliza su propio archivo de logo.",
+          "La guía (EPG) vuelve a cargarse solo al abrir una cartelera, no al iniciar."
+        ]
+      },
+      {
+        version: "v5.3.6",
+        estado: "Guía lista antes de entrar al portal.",
+        actual: false,
+        cambios: [
+          "La capa de carga espera la guía (EPG) junto con la pestaña Principal.",
+          "La guía se descarga en paralelo con la Principal, para que la espera sea menor.",
+          "Ya no se descarga la guía al abrir un canal, porque trababa la reproducción."
+        ]
+      },
+      {
+        version: "v5.3.5",
+        estado: "Pantalla de carga sin trabas.",
+        actual: false,
+        cambios: [
+          "La pantalla de carga se quita solo cuando la pestaña Principal ya está lista.",
+          "Al cambiar a una pestaña que aún no se descarga, aparece la capa de carga.",
+          "La guía (EPG) se descarga al abrir una cartelera, no al iniciar.",
+          "Las listas de respaldo se cargan antes de armar la pestaña Principal, sin repintados después."
+        ]
+      },
+      {
+        version: "v5.3.4",
+        estado: "Logos más completos y arranque más rápido.",
+        actual: false,
+        cambios: [
+          "Los nombres con números o paréntesis, como Las Estrellas (2), usan el mismo logo que su canal.",
+          "Se corrigió el logo de Las Estrellas (Opción 2), que usaba el de Canal 5.",
+          "Se agregaron reglas de logo para AyM Deportes, Cine Premium y Cine Familiar.",
+          "Si el logo de un canal no carga, se prueba el logo oficial antes de mostrar iniciales.",
+          "La pantalla de carga ya no espera la guía (EPG) ni las listas de respaldo."
+        ]
+      },
+      {
+        version: "v5.3.3",
+        estado: "Logos oficiales en la pestaña Principal.",
+        actual: false,
+        cambios: [
+          "Los logos de Las Estrellas e Investigation Discovery quedan en un solo diccionario (LOGOS_OFICIALES).",
+          "Se agregaron reglas de logo para Nu9ve, Azteca Uno, Imagen y Mexiquense. Funcionan al subir sus PNG junto al index.html."
+        ]
+      },
+      {
+        version: "v5.3.2",
+        estado: "Logos para los canales sin imagen.",
+        actual: false,
+        cambios: [
+          "Se agregó un diccionario de logos por nombre que ignora mayúsculas y acentos. Solo se usa cuando el canal no trae logo propio.",
+          "Se agregaron los logos de Las Estrellas e Investigation Discovery.",
+          "Se corrigieron las reglas de logo de Sony, HBO, Claro Cinema, Golden Plus y Las Estrellas, que no coincidían por un error de escritura en sus expresiones.",
+          "Se agregaron logos de Teleritmo y Bandamax.",
+          "Se restauró el bloqueo de ESPN y HBO 2 en todos los paquetes."
+        ]
+      },
+      {
+        version: "v5.3.1",
+        estado: "Limpieza profunda de canales y separación por paquetes.",
+        actual: false,
+        cambios: [
+          "Se eliminaron definitivamente canales caídos u obsoletos (ViX Zona TUDN, TVC Deportes, ESPN 1-5, FOX Sports 3, SKY Sport, Cine.Ar, Zonda TV, +CINE, Retromágico, ZTV Anime, Animestation, Star TVE y HBO 2).",
+          "Se reservó HBO exclusivamente para el paquete Doble Play 50 Mbps (doble_plus).",
+          "Se restauró la Zona VIP con PIN de 4 dígitos y se limpió el encabezado corporativo."
+        ]
+      },
+      {
+        version: "v5.3.0",
+        estado: "Nuevos canales Premium y Control Parental (Zona VIP)",
+        actual: false,
+        cambios: [
+          "Se incorporó la sección Zona VIP protegida por PIN de 4 dígitos para el paquete Doble Play 50 Mbps.",
+          "El acceso a Zona VIP se bloquea nuevamente al cerrar sesión."
+        ]
+      },
+      {
+        version: "v5.2.1",
+        estado: "Mejoras visuales y estabilidad.",
+        actual: false,
+        cambios: [
+          "Se agregaron los logos oficiales a los canales Premium.",
+          "Optimización en el menú de la guía de programación.",
+          "Mejoras en la velocidad de carga del catálogo."
+        ]
+      },
+      {
+        version: "v5.2.0",
+        estado: "Nuevo sistema de separación por paquetes.",
+        actual: false,
+        cambios: [
+          "Nuevo sistema de separación por paquetes (Plan 20 Mbps, Doble Play 30 Mbps y Doble Play 50 Mbps).",
+          "Pantalla de acceso renovada con acceso rápido a tu plan activo.",
+          "Reproductor más fluido con mejor respuesta en dispositivos móviles y TV."
+        ]
+      },
+      {
+        version: "v5.1.0",
+        estado: "Guía de programación y mejoras en el catálogo.",
+        actual: false,
+        cambios: [
+          "Guía de programación más clara para ver qué está al aire.",
+          "Mejor organización de canales por categorías y favoritos.",
+          "Ajustes de estabilidad al cambiar de canal."
+        ]
+      }
+    ];
+
+    const PROXY_URL = "https://vga-tv-prueba-2.acostaenn.workers.dev";
+    function obtenerTokenActual() {
+      try {
+        const raw = localStorage.getItem("vga_tv_auth_token_v1");
+        const data = raw ? JSON.parse(raw) : null;
+        return data && typeof data.token === "string" ? data.token : "";
+      } catch (_) {
+        return "";
+      }
+    }
+    function conProxy(u) {
+      const token = obtenerTokenActual();
+      const extra = token ? `&token=${encodeURIComponent(token)}` : "";
+      return `${PROXY_URL}/?url=${encodeURIComponent(u)}${extra}`;
+    }
+
+    // Cambia el token de una URL ya envuelta por el proxy (canales creados antes del login).
+    function refrescarTokenUrl(url) {
+      if (!url || !url.startsWith(PROXY_URL)) return url;
+      try {
+        const u = new URL(url);
+        const token = obtenerTokenActual();
+        if (token) u.searchParams.set("token", token);
+        else u.searchParams.delete("token");
+        return u.href;
+      } catch (_) {
+        return url;
+      }
+    }
+
+    // Hosts https que no aceptan peticiones desde el Worker: el navegador los pide directo.
+    // Solo https: un stream http desde esta página https lo bloquea el navegador (contenido mixto).
+    const HOSTS_DIRECTOS = ["channel01-onlymex.akamaized.net"];
+
+    // URL final para el reproductor: pasa por el Worker, salvo los hosts directos.
+    function urlParaReproducir(url) {
+      const original = urlOriginal(url);
+      let directa = false;
+      try {
+        const u = new URL(original);
+        directa = u.protocol === "https:" && HOSTS_DIRECTOS.includes(u.hostname);
+      } catch (_) {}
+      if (directa) return original;
+      return url.startsWith(PROXY_URL) ? refrescarTokenUrl(url) : conProxy(url);
+    }
+
+    // URL original aunque venga envuelta por el proxy.
+    function urlOriginal(url) {
+      if (!url || !url.startsWith(PROXY_URL)) return url || "";
+      try {
+        return new URL(url).searchParams.get("url") || url;
+      } catch (_) {
+        return url;
+      }
+    }
+
+    // Espejo de los niveles del Worker para no mostrar canales que el paquete no incluye.
+    // La autorización real está en el Worker; esto solo evita mostrar canales bloqueados.
+    const NIVEL_PAQUETE_CLIENTE = { doble_play: 1, doble_plus: 2 };
+    // A1 (ORDEN DE CONTINUIDAD): premium (nivel 1) lo ven Doble Play 30 y 50. Igual que el Worker b9 (premium = 1).
+    // VIP (nivel 2) sigue retirado del catálogo.
+    const HOSTS_PREMIUM_CLIENTE = ["tecnotv.club"];
+    const HOSTS_NIVEL_2_CLIENTE = ["streaming.onnethn.com", "live.adultiptv.net"];
+    const PATRON_PREMIUM_CLIENTE = /\bhbo\b|\bstar\s*tve\b|tecnotv|\bclaro\b|\bgolden\b/i;
+    let URLS_VGA_PLUS = new Set(); // URLs originales de la lista VGA PLUS; se llena al parsearla
+    let URLS_PLEX_PRINCIPAL = new Set(); // canales de la lista VGA PLUS que también salen en Principal (nivel abierta)
+    // Mismos nombres que AZTECA_PLEX, RESTO_PLEX y PROMOVIDOS_VERIFICACION (Worker v2.3 usa el mismo criterio).
+    const PATRON_PRINCIPAL_PLEX_CLIENTE = /azteca deportes network|azteca internacional|azteca -1|azteca uno -1|milenio|cops en espa[nñ]ol|coops en espa[nñ]ol|adn40|multimedios cdmx|teleritmo/i;
+
+    function nivelDeCanalCliente(canal) {
+      const original = urlOriginal(canal.url);
+      let host = "";
+      try {
+        host = new URL(original).hostname;
+      } catch (_) {}
+      if (HOSTS_NIVEL_2_CLIENTE.includes(host)) return 2;
+      if (PATRON_PREMIUM_CLIENTE.test(canal.nombre || "") || HOSTS_PREMIUM_CLIENTE.includes(host)) return 1;
+      if (URLS_PLEX_PRINCIPAL.has(original)) return 0;
+      if (URLS_VGA_PLUS.has(original)) return 2;
+      return 0;
+    }
+
+    // Vitrina: el contenido de un paquete superior se muestra bloqueado, no se oculta.
+    function esBloqueadoParaPaquete(canal) {
+      // A4 (ORDEN DE CONTINUIDAD): los canales del catálogo de LAB traen el candado que decide el servidor
+      // según el paquete de la sesión. El resto de canales conserva la regla por nivel de arriba.
+      if (canal && typeof canal.bloqueadoServidor === "boolean") return canal.bloqueadoServidor;
+      const nivel = NIVEL_PAQUETE_CLIENTE[obtenerPaqueteActivo()] ?? 0;
+      return nivelDeCanalCliente(canal) > nivel;
+    }
+
+    const LOGO_ID = "./id.png";
+    const LOGO_AZTECA7 = "./azteca7.png";
+    const LOGO_CANAL5 = "./canal5.png";
+
+    const CANALES_RECIEN_AGREGADOS = [
+      {
+        nombre: "Sony Acción",
+        logo: "",
+        categoria: "Películas",
+        url: conProxy("https://tecnotv.club/sty6/phpcode/listamaster.php?u=aHR0cHM6Ly9kZTl5eDQ3Y3J4czZsLmNsb3VkZnJvbnQubmV0L3BsYXlsaXN0Lm0zdTg&token=tecnotv271126&f=.m3u8")
+      },
+      {
+        nombre: "Sony Cine",
+        logo: "",
+        categoria: "Películas",
+        url: conProxy("https://tecnotv.club/sty6/phpcode/listamaster.php?u=aHR0cHM6Ly9hLWNkbi5rbG93ZHR2LmNvbS9saXZlMS9jaW5lXzcyMHAvY2h1bmtzLm0zdTg&token=tecnotv271126&f=.m3u8")
+      },
+      {
+        nombre: "Sony Éxitos",
+        logo: "",
+        categoria: "Películas",
+        url: conProxy("https://tecnotv.club/sty6/phpcode/listamaster.php?u=aHR0cHM6Ly9kMWhjajQyczdjc2Vuby5jbG91ZGZyb250Lm5ldC9wbGF5bGlzdC5tM3U4&token=tecnotv271126&f=.m3u8")
+      },
+      {
+        nombre: "Sony One Comedy",
+        logo: "",
+        categoria: "Series",
+        url: conProxy("https://tecnotv.club/sty6/phpcode/listamaster.php?u=aHR0cHM6Ly9kMWZoZDA3Ync0ZDJkNi5jbG91ZGZyb250Lm5ldC9wbGF5bGlzdC5tM3U4&token=tecnotv271126&f=.m3u8")
+      },
+      {
+        nombre: "HBO",
+        logo: "",
+        categoria: "Películas",
+        url: conProxy("https://tecnotv.club/sty6/phpcode/listamaster.php?u=aHR0cHM6Ly9zdHJlYW1pbmcub25uZXRobi5jb20vSEJPL3BsYXlsaXN0Lm0zdTg&token=tecnotv271126&f=.m3u8")
+      },
+      {
+        nombre: "Claro Cinema",
+        logo: "",
+        categoria: "Películas",
+        url: conProxy("http://45.171.64.30:6060/play/a039/index.m3u8")
+      },
+      {
+        nombre: "Golden Plus",
+        logo: "",
+        categoria: "Películas",
+        url: conProxy("http://45.5.118.152:8000/play/a03p/index.m3u8")
+      },
+      {
+        nombre: "Canal 5",
+        logo: LOGO_CANAL5,
+        categoria: "Televisa",
+        url: conProxy("http://45.5.118.152:8000/play/a03i/index.m3u8")
+      },
+      {
+        nombre: "Las Estrellas",
+        logo: "",
+        categoria: "Televisa",
+        url: "https://channel01-onlymex.akamaized.net/hls/live/2022749/event01/index.m3u8"
+      },
+      {
+        nombre: "Las Estrellas (Opción 2)",
+        logo: "",
+        categoria: "Televisa",
+        url: "https://channel01-onlymex.akamaized.net/hls/live/2022749/event01/index_1.m3u8"
+      },
+      {
+        nombre: "Las Estrellas (Opción 3)",
+        logo: "",
+        categoria: "Televisa",
+        url: "https://channel01-onlymex.akamaized.net/hls/live/2022749/event01/index_4.m3u8"
+      }
+    ];
+
+    // PIN de Zona VIP guardado como PBKDF2-SHA256 con sal (100 000 iteraciones). El PIN no está escrito en el código.
+    const PIN_ZONA_VIP_SAL_HEX = "143e0210352e964e3c457fc30512d796";
+    const PIN_ZONA_VIP_HASH_HEX = "9481773f366e292579da66de25b0dfabd5bb9daf8e38a716b50e61eaaf1738ce";
+    const PIN_ZONA_VIP_ITERACIONES = 100000;
+    let zonaVipDesbloqueada = false;
+    let paqueteZonaVipAnterior = null;
+
+    const CANALES_VIP = [
+      { nombre: "Playboy TV", logo: "", categoria: "VIP", url: conProxy("https://streaming.onnethn.com/PLAYBOY/playlist.m3u8") },
+      { nombre: "Gay", logo: "", categoria: "VIP", url: conProxy("https://live.adultiptv.net/gay.m3u8") },
+      { nombre: "Anal", logo: "", categoria: "VIP", url: conProxy("https://live.adultiptv.net/anal.m3u8") }
+    ];
+
+    const STORAGE_TOKEN_KEY = "vga_tv_auth_token_v1";
+
+    function obtenerSesionActual() {
+      try {
+        const raw = localStorage.getItem(STORAGE_TOKEN_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (data && data.usuario && data.paquete && data.token) {
+          return data;
+        }
+        return null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function guardarSesionToken(usuario, paquete, token) {
+      const payload = { usuario, paquete, token, fecha: new Date().toISOString() };
+      localStorage.setItem("vga_tv_auth_token_v1", JSON.stringify(payload));
+      return payload;
+    }
+
+    function aplicarEstadoLogin(sesion) {
+      const loginOverlay = document.getElementById("loginOverlay");
+      const appProtegida = document.getElementById("appProtegida");
+      const curtainSection = document.getElementById("curtainSection");
+      const btnPlexEl = document.getElementById("btnPlex");
+
+      if (!sesion) {
+        if (loginOverlay) loginOverlay.classList.remove("oculto");
+        if (appProtegida) appProtegida.classList.add("bloqueada");
+        return;
+      }
+
+      if (loginOverlay) loginOverlay.classList.add("oculto");
+      if (appProtegida) appProtegida.classList.remove("bloqueada");
+
+      if (curtainSection) curtainSection.style.display = "";
+      if (btnPlexEl) btnPlexEl.style.display = "";
+      aplicarEstadoSesionUI(sesion);
+    }
+
+    function reiniciarCachesPorSesion() {
+      cache.recomendados = null;
+      cache.plex = null;
+      cache.vip = null;
+      indiceBloque.recomendados = 0;
+      indiceBloque.plex = 0;
+      indiceBloque.vip = 0;
+    }
+
+    async function manejarLogin(event) {
+      if (event) event.preventDefault();
+      const inputUser = document.getElementById("loginUsuario");
+      const inputPass = document.getElementById("loginPassword");
+      const errorBox = document.getElementById("loginError");
+      const btnLogin = document.querySelector(".login-btn");
+
+      btnLogin.textContent = "Verificando...";
+      btnLogin.disabled = true;
+      errorBox.textContent = "";
+
+      try {
+        const WORKER_LOGIN_URL = "https://vga-tv-prueba-2.acostaenn.workers.dev/login";
+        const respuesta = await fetch(WORKER_LOGIN_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario: inputUser.value, password: inputPass.value })
+        });
+        const datos = await respuesta.json();
+
+        if (datos.ok && datos.token) {
+          const sesion = guardarSesionToken(datos.usuario, datos.paquete, datos.token);
+          reiniciarCachesPorSesion();
+          aplicarEstadoLogin(sesion);
+          iniciarPanel();
+          inputPass.value = "";
+        } else {
+          errorBox.textContent = datos.mensaje || "Usuario o contraseña incorrectos.";
+        }
+      } catch (error) {
+        console.error("Error en el login:", error);
+        errorBox.textContent = "Error de conexión con el servidor. Intenta de nuevo.";
+      } finally {
+        btnLogin.textContent = "Ingresar";
+        btnLogin.disabled = false;
+      }
+    }
+
+    function cerrarSesion() {
+      cerrar();
+      detenerCortinaAuto();
+      localStorage.removeItem(STORAGE_TOKEN_KEY);
+      window.dispatchEvent(new Event("vga:logout"));
+      reiniciarCachesPorSesion();
+      seccionActual = "recomendados";
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("activo"));
+      if (btnRecomendados) btnRecomendados.classList.add("activo");
+      if (buscar) buscar.value = "";
+      const inputPass = document.getElementById("loginPassword");
+      const errorBox = document.getElementById("loginError");
+      if (inputPass) inputPass.value = "";
+      if (errorBox) errorBox.textContent = "";
+      aplicarEstadoLogin(null);
+    }
+
+    function obtenerPaqueteActivo() {
+      try {
+        const raw = localStorage.getItem("vga_tv_auth_token_v1");
+        if (!raw) return "";
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.paquete ? parsed.paquete : "").toLowerCase();
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function aplicarEstadoSesionUI(sesion) {
+      const sesionActiva = sesion || obtenerSesionActual();
+      const paquete = (sesionActiva && sesionActiva.paquete ? sesionActiva.paquete : obtenerPaqueteActivo()).toLowerCase();
+      const usuarioActivoBadge = document.getElementById("usuarioActivoBadge");
+
+      if (usuarioActivoBadge) {
+        let etiquetaPaquete = "";
+        if (paquete === "doble_play") etiquetaPaquete = "Doble Play 30";
+        else if (paquete === "doble_plus") etiquetaPaquete = "Doble Play 50";
+        const partesBadge = [sesionActiva && sesionActiva.usuario ? sesionActiva.usuario : "", etiquetaPaquete].filter(Boolean);
+        usuarioActivoBadge.textContent = partesBadge.length ? `● ${partesBadge.join(" · ")}` : "● Sesión";
+      }
+
+      const btnVip = document.getElementById("btnZonaVip");
+      if (btnVip) btnVip.style.display = "none";
+      if (paqueteZonaVipAnterior !== paquete) {
+        // El PIN dura la sesión: solo se borra al cambiar de paquete o al salir (reiniciarEstadoPinVip).
+        zonaVipDesbloqueada = false;
+        paqueteZonaVipAnterior = paquete;
+      }
+
+      actualizarContadorPlan();
+    }
+
+    // Contador de Principal: cuenta los canales que el paquete activo sí puede reproducir.
+    function actualizarContadorPlan() {
+      const contadorPlan = document.getElementById("contadorPlan");
+      if (!contadorPlan) return;
+      if (obtenerPaqueteActivo() !== "doble_play" || !Array.isArray(cache.recomendados)) {
+        contadorPlan.style.display = "none";
+        return;
+      }
+      const disponibles = cache.recomendados.filter((c) => !esBloqueadoParaPaquete(c)).length;
+      contadorPlan.textContent = `${disponibles} canales incluidos en tu plan`;
+      contadorPlan.style.display = "";
+    }
+
+    function reiniciarEstadoPinVip() {
+      zonaVipDesbloqueada = false;
+      cache.vip = null;
+      indiceBloque.vip = 0;
+      cerrarModalPinVip();
+      const btnVip = document.getElementById("btnZonaVip");
+      if (btnVip) btnVip.classList.remove("activo");
+      if (seccionActual === "vip") {
+        seccionActual = "recomendados";
+        if (btnRecomendados) btnRecomendados.classList.add("activo");
+      }
+    }
+
+    window.addEventListener("vga:logout", reiniciarEstadoPinVip);
+
+    // Doble Play 30 también pide PIN para entrar a Zona VIP (contenido adulto). Sin canales adultos para Doble Play 30.
+    const ZONA_VIP_PLAN30_CON_PIN = true;
+    function requierePinZonaVip() {
+      return obtenerPaqueteActivo() === "doble_plus" || ZONA_VIP_PLAN30_CON_PIN;
+    }
+
+    function abrirZonaVip() {
+      if (!requierePinZonaVip()) {
+        cambiarSeccion("vip");
+        return;
+      }
+      if (zonaVipDesbloqueada) {
+        cambiarSeccion("vip");
+        return;
+      }
+      const modalPin = document.getElementById("modalPinVip");
+      const inputPin = document.getElementById("inputPinVip");
+      const errPin = document.getElementById("pinVipError");
+      if (errPin) errPin.textContent = "";
+      if (inputPin) inputPin.value = "";
+      if (modalPin) {
+        modalPin.classList.add("activo");
+        setTimeout(() => inputPin && inputPin.focus(), 60);
+      }
+    }
+
+    function cerrarModalPinVip() {
+      const modalPin = document.getElementById("modalPinVip");
+      const inputPin = document.getElementById("inputPinVip");
+      const errPin = document.getElementById("pinVipError");
+      if (modalPin) modalPin.classList.remove("activo");
+      if (inputPin) inputPin.value = "";
+      if (errPin) errPin.textContent = "";
+    }
+
+    function hexABytes(hex) {
+      const bytes = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+      return bytes;
+    }
+
+    async function derivarHashPin(pin) {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", hash: "SHA-256", salt: hexABytes(PIN_ZONA_VIP_SAL_HEX), iterations: PIN_ZONA_VIP_ITERACIONES },
+        base,
+        256
+      );
+      return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    let verificandoPinVip = false;
+    async function verificarPinVip() {
+      if (verificandoPinVip) return;
+      const inputPin = document.getElementById("inputPinVip");
+      const errPin = document.getElementById("pinVipError");
+      const pin = (inputPin ? inputPin.value : "").trim();
+      const formatoCorrecto = /^\d{4}$/.test(pin);
+      if (formatoCorrecto && (!window.crypto || !window.crypto.subtle)) {
+        if (errPin) errPin.textContent = "Tu navegador no puede verificar el PIN en esta conexión.";
+        return;
+      }
+      let correcto = false;
+      if (formatoCorrecto) {
+        verificandoPinVip = true;
+        try {
+          correcto = (await derivarHashPin(pin)) === PIN_ZONA_VIP_HASH_HEX;
+        } catch (error) {
+          console.error("Error al verificar el PIN:", error);
+        } finally {
+          verificandoPinVip = false;
+        }
+      }
+      if (correcto) {
+        zonaVipDesbloqueada = true;
+        cerrarModalPinVip();
+        cambiarSeccion("vip");
+      } else {
+        if (errPin) errPin.textContent = "PIN incorrecto. Verifica los 4 dígitos.";
+        if (inputPin) {
+          inputPin.value = "";
+          inputPin.focus();
+        }
+      }
+    }
+
+    const EPG_XML_URL = "https://raw.githubusercontent.com/acidjesuz/EPGTalk/master/Latino_guide.xml";
+    const EPG_GZ_URL = "https://raw.githubusercontent.com/acidjesuz/EPGTalk/master/Latino_guide.xml.gz";
+    const EPG_LITE_GZ_URL = "https://raw.githubusercontent.com/acidjesuz/EPGTalk/master/Latino_lite.xml.gz";
+
+    const CORTINA_CANALES = [
+      {
+        nombre: "Las Estrellas",
+        etiqueta: "CANAL 2 · TELEVISA",
+        subtitulo: "Telenovelas, espectáculos y noticias",
+        logo: "",
+        categoria: "Televisa",
+        url: conProxy("http://15.204.246.24:8080/LasEstrellasHD/index.m3u8"),
+        matchBuscador: "las estrellas"
+      },
+      {
+        nombre: "Canal 5",
+        etiqueta: "CANAL 5 · TELEVISA",
+        subtitulo: "Cine, series y entretenimiento",
+        logo: LOGO_CANAL5,
+        categoria: "Televisa",
+        url: conProxy("http://45.5.118.152:8000/play/a03i/index.m3u8"),
+        matchBuscador: "canal 5"
+      },
+      {
+        nombre: "NU9VE",
+        etiqueta: "CANAL 9 · GALAVISIÓN",
+        subtitulo: "Deportes, series y variedades",
+        logo: "",
+        categoria: "Televisa",
+        url: conProxy("http://168.228.44.241:9997/play/a09e/index.m3u8"),
+        matchBuscador: "nu9ve"
+      },
+      {
+        nombre: "Azteca Uno",
+        etiqueta: "CANAL 1 · TV AZTECA",
+        subtitulo: "Realities, noticias y entretenimiento",
+        logo: "",
+        categoria: "TV Azteca",
+        url: "",
+        matchBuscador: "azteca uno"
+      },
+      {
+        nombre: "Azteca 7",
+        etiqueta: "CANAL 7 · TV AZTECA",
+        subtitulo: "Cine, deportes y series",
+        logo: LOGO_AZTECA7,
+        categoria: "TV Azteca",
+        url: conProxy("http://187.245.231.226:8000/play/a0uz/index.m3u8"),
+        matchBuscador: "azteca 7"
+      },
+      {
+        nombre: "Imagen",
+        etiqueta: "CANAL 3 · IMAGEN TV",
+        subtitulo: "Noticias, series y programación nacional",
+        logo: "",
+        categoria: "Imagen",
+        url: "",
+        matchBuscador: "imagen tv"
+      },
+      {
+        nombre: "Mexiquense",
+        etiqueta: "EDOMÉX · TV PÚBLICA",
+        subtitulo: "Cultura, noticias y programación estatal",
+        logo: "",
+        categoria: "México",
+        url: "",
+        matchBuscador: "mexiquense tv"
+      }
+    ];
+
+    let cortinaIndiceActivo = 0;
+
+    const URL_MX = "https://iptv-org.github.io/iptv/countries/mx.m3u";
+    const URL_ENTERTAINMENT = "https://iptv-org.github.io/iptv/categories/entertainment.m3u";
+    const URL_MOVIES = "https://iptv-org.github.io/iptv/categories/movies.m3u";
+    const URL_FREETV = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_mexico.m3u8";
+    const URL_PLEX = "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plex_mx.m3u";
+    const URL_ALPLOX_MX = "https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/m3u-playlists/mx.m3u";
+    const URL_M3UCL_MX = "https://www.m3u.cl/lista/MX.m3u";
+
+    const TAMANO_BLOQUE = 60;
+
+    const URL_ACERAY50_TV = "https://raw.githubusercontent.com/aceray50/iptv/main/tv.m3u";
+    const URL_EGHOST1_GIST = "https://gist.githubusercontent.com/Eghost1/cdae6249795e033e7d14c49d41590b26/raw";
+    const URL_KONE9_ANIME = "https://raw.githubusercontent.com/kone9/Listas-IPTV/main/IPTV%20Canales%20separados%20ANIME.txt";
+
+    const TELEVISA_MX = [
+      { match: "las estrellas", nombreOficial: "Las Estrellas" },
+      { match: "bitme", nombreOficial: "bitMe" },
+      { match: "popcorn central", nombreOficial: "Popcorn Central" }
+    ];
+
+    const TELEVISA_FREETV = [
+      { match: "las estrellas", nombreOficial: "Las Estrellas (Opción 2)" }
+    ];
+
+    const AZTECA_MX = [
+      { match: "azteca uno +1", nombreOficial: "Azteca Uno +1" }
+    ];
+
+    const AZTECA_PLEX = [
+      { match: "azteca deportes network", nombreOficial: "Azteca Deportes Network" },
+      { match: "azteca internacional", nombreOficial: "Azteca Internacional" },
+      { match: "azteca -1", nombreOficial: "Azteca -1 Hora" },
+      { match: "azteca uno -1", nombreOficial: "Azteca -1 Hora" }
+    ];
+
+    const IMAGEN_MX = [
+      { match: "imagen tv", nombreOficial: "Imagen TV" }
+    ];
+
+    const RESTO_MX = [
+      { match: "adn 40", nombreOficial: "ADN 40" },
+      { match: "amx noticias", nombreOficial: "AMX Noticias" },
+      { match: "canal once", nombreOficial: "Canal Once" },
+      { match: "mexiquense tv", nombreOficial: "Mexiquense TV" },
+      { match: "mvs tv", nombreOficial: "MVS TV" },
+      { match: "teleformula", nombreOficial: "TeleFórmula" }
+    ];
+
+    const RESTO_FREETV = [
+      { match: "mexico travel", nombreOficial: "México Travel TV" },
+      { match: "méxico travel", nombreOficial: "México Travel TV" }
+    ];
+
+    const RESTO_PLEX = [
+      { match: "milenio", nombreOficial: "Milenio Televisión", etiqueta: "Noticias" },
+      { match: "cops en espanol", nombreOficial: "Cops en Español", etiqueta: "Entretenimiento" },
+      { match: "cops en español", nombreOficial: "Cops en Español", etiqueta: "Entretenimiento" },
+      { match: "coops en espanol", nombreOficial: "Cops en Español", etiqueta: "Entretenimiento" },
+      { match: "coops en español", nombreOficial: "Cops en Español", etiqueta: "Entretenimiento" }
+    ];
+
+    const PERMITIDOS_ENTERTAINMENT = [
+      { match: "amc en espanol", nombreOficial: "AMC en Español" },
+      { match: "amc en español", nombreOficial: "AMC en Español" }
+    ];
+
+    const PERMITIDOS_MOVIES = [
+      { match: "amc thrillers", nombreOficial: "AMC Thrillers" }
+    ];
+
+    const PROMOVIDOS_VERIFICACION = [
+      { match: "adn40|mx", nombreOficial: "ADN40|MX", etiqueta: "Noticias" },
+      { match: "adn40", nombreOficial: "ADN40|MX", etiqueta: "Noticias" },
+      { match: "multimedios cdmx", nombreOficial: "Multimedios CDMX", etiqueta: "México" },
+      { match: "teleritmo mx", nombreOficial: "Teleritmo MX", etiqueta: "Música" },
+      { match: "teleritmo", nombreOficial: "Teleritmo MX", etiqueta: "Música" }
+    ];
+
+    const BLOQUEADOS_PATRONES = [
+      /vix\s*zona\s*tudn/i,
+      /tvc\s*deportes/i,
+      /espn/i,
+      /fox\s*sports\s*3/i,
+      /sky\s*sport/i,
+      /cine\.?\s*ar/i,
+      /zonda\s*tv/i,
+      /\+cine/i,
+      /retromagico|retromágico/i,
+      /ztv\s*anime/i,
+      /animestation/i,
+      /star\s*tve/i,
+      /hbo\s*2/i
+    ];
+
+    function esCanalBloqueado(canal) {
+      const texto = `${canal && canal.nombre ? canal.nombre : ""} ${canal && canal.url ? canal.url : ""}`;
+      return BLOQUEADOS_PATRONES.some((rx) => rx.test(texto));
+    }
+
+    // Ya no oculta por paquete: lo que no corresponde se muestra bloqueado (ver renderizar y abrir).
+    function filtrarCanalesPorPaquete(lista) {
+      return lista.filter((c) => !esCanalBloqueado(c));
+    }
+
+    const cache = {
+      recomendados: null,
+      plex: null,
+      vip: null
+    };
+
+    const indiceBloque = {
+      recomendados: 0,
+      plex: 0,
+      vip: 0
+    };
+
+    let seccionActual = "recomendados";
+
+    const grid = document.getElementById("grid");
+    const estado = document.getElementById("estado");
+    const buscar = document.getElementById("buscar");
+    const btnRecomendados = document.getElementById("btnRecomendados");
+    const btnPlex = document.getElementById("btnPlex");
+    const paginacion = document.getElementById("paginacion");
+    const paginaInfo = document.getElementById("paginaInfo");
+    const modal = document.getElementById("modal");
+    const titulo = document.getElementById("titulo");
+    const videoEl = document.getElementById("videoEl");
+
+    const curtainPills = document.getElementById("curtainPills");
+    const curtainTrack = document.getElementById("curtainTrack");
+    const curtainDots = document.getElementById("curtainDots");
+
+    const changelogBody = document.getElementById("changelogBody");
+    const btnToggleBitacora = document.getElementById("btnToggleBitacora");
+    const bitacoraSection = document.getElementById("bitacoraSection");
+
+    const epgBadge = document.getElementById("epgBadge");
+    const epgHora = document.getElementById("epgHora");
+    const epgActual = document.getElementById("epgActual");
+    const epgDesc = document.getElementById("epgDesc");
+    const epgSiguiente = document.getElementById("epgSiguiente");
+    const epgProgressBar = document.getElementById("epgProgressBar");
+
+    let hlsInstance = null;
+    let canalAbiertoActual = null;
+    let timerEpg = null;
+
+    const EPG_MAX_INTENTOS = 3;
+    const epgStore = {
+      loaded: false,
+      intentos: 0,
+      loading: null,
+      programMap: new Map(),
+      displayToIds: new Map()
+    };
+
+    function renderizarBitacora() {
+      if (!changelogBody) return;
+      changelogBody.innerHTML = "";
+
+      BITACORA_VERSIONES.forEach((v) => {
+        const card = document.createElement("article");
+        card.className = "changelog-item" + (v.actual ? " actual" : "");
+
+        const top = document.createElement("div");
+        top.className = "changelog-item-top";
+
+        const ver = document.createElement("span");
+        ver.className = "changelog-ver";
+        ver.textContent = v.actual ? `● ${v.version} — ${v.estado}` : `${v.version} — ${v.estado}`;
+
+        const tag = document.createElement("span");
+        tag.className = "changelog-tag";
+        tag.textContent = v.actual ? "Activa ahora" : "Historial";
+
+        top.appendChild(ver);
+        top.appendChild(tag);
+
+        const ul = document.createElement("ul");
+        ul.className = "changelog-list";
+        v.cambios.forEach((txt) => {
+          const li = document.createElement("li");
+          li.textContent = txt;
+          ul.appendChild(li);
+        });
+
+        card.appendChild(top);
+        card.appendChild(ul);
+        changelogBody.appendChild(card);
+      });
+    }
+
+    function toggleBitacora() {
+      if (!changelogBody || !btnToggleBitacora) return;
+      const oculto = changelogBody.classList.toggle("colapsado");
+      btnToggleBitacora.textContent = oculto ? "Ver historial completo" : "Ocultar historial";
+    }
+
+    function irABitacora() {
+      if (changelogBody && changelogBody.classList.contains("colapsado")) {
+        changelogBody.classList.remove("colapsado");
+        if (btnToggleBitacora) btnToggleBitacora.textContent = "Ocultar historial";
+      }
+      if (bitacoraSection) {
+        bitacoraSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    (function crearNieve(){
+      const container = document.getElementById('snowLayer');
+      if (!container) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const count = window.innerWidth < 640 ? 30 : 50;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'snowflake';
+        const size = (2 + Math.random() * 4).toFixed(2);
+        flake.style.left = (Math.random() * 100).toFixed(2) + '%';
+        flake.style.width = size + 'px';
+        flake.style.height = size + 'px';
+        flake.style.opacity = (0.4 + Math.random() * 0.5).toFixed(2);
+        flake.style.animationDuration = (9 + Math.random() * 12).toFixed(2) + 's';
+        flake.style.animationDelay = (-Math.random() * 20).toFixed(2) + 's';
+        frag.appendChild(flake);
+      }
+      container.appendChild(frag);
+    })();
+
+    function renderizarCortina() {
+      if (!curtainTrack || !curtainPills || !curtainDots) return;
+
+      curtainPills.innerHTML = "";
+      curtainTrack.innerHTML = "";
+      curtainDots.innerHTML = "";
+
+      CORTINA_CANALES.forEach((item, idx) => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "curtain-pill" + (idx === cortinaIndiceActivo ? " activo" : "");
+        pill.textContent = idx === cortinaIndiceActivo ? `${item.nombre} ★` : item.nombre;
+        pill.onclick = () => enfocarCortina(idx, true);
+        curtainPills.appendChild(pill);
+
+        const card = document.createElement("article");
+        card.className = "curtain-card" + (idx === cortinaIndiceActivo ? " activo" : "");
+        card.onclick = () => {
+          if (idx !== cortinaIndiceActivo) {
+            enfocarCortina(idx, true);
+          } else {
+            abrirDesdeCortina(item);
+          }
+        };
+
+        const badge = document.createElement("span");
+        badge.className = "curtain-card-badge";
+        badge.textContent = item.etiqueta;
+
+        const logoBox = document.createElement("div");
+        logoBox.className = "curtain-logo-box";
+        const logoSrc = item.logo || logoPorNombre(item.nombre);
+        if (logoSrc) {
+          const img = document.createElement("img");
+          img.src = logoSrc;
+          img.alt = item.nombre;
+          img.loading = "lazy";
+          img.onerror = () => {
+            // Si el logo del proveedor no carga, se prueba el logo oficial por nombre antes de poner iniciales.
+            const alterno = logoPorNombre(item.nombre);
+            if (alterno && img.getAttribute("src") !== alterno) {
+              img.src = alterno;
+              return;
+            }
+            logoBox.innerHTML = `<span class="logo-fallback">${obtenerIniciales(item.nombre)}</span>`;
+          };
+          logoBox.appendChild(img);
+        } else {
+          logoBox.innerHTML = `<span class="logo-fallback">${obtenerIniciales(item.nombre)}</span>`;
+        }
+
+        const title = document.createElement("h3");
+        title.className = "curtain-card-name";
+        title.textContent = item.nombre;
+
+        const sub = document.createElement("p");
+        sub.className = "curtain-card-sub";
+        sub.textContent = item.subtitulo;
+
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "curtain-play-btn";
+        playBtn.textContent = idx === cortinaIndiceActivo ? "▶ Ver canal en vivo" : "Seleccionar canal";
+        playBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (idx !== cortinaIndiceActivo) {
+            enfocarCortina(idx, true);
+          } else {
+            abrirDesdeCortina(item);
+          }
+        };
+
+        card.appendChild(badge);
+        card.appendChild(logoBox);
+        card.appendChild(title);
+        card.appendChild(sub);
+        card.appendChild(playBtn);
+        curtainTrack.appendChild(card);
+
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "curtain-dot" + (idx === cortinaIndiceActivo ? " activo" : "");
+        dot.setAttribute("aria-label", `Ir a ${item.nombre}`);
+        dot.onclick = () => enfocarCortina(idx, true);
+        curtainDots.appendChild(dot);
+      });
+    }
+
+    function actualizarEstadoVisualCortina(indice) {
+      if (indice === cortinaIndiceActivo) return;
+      cortinaIndiceActivo = indice;
+
+      const pills = curtainPills.querySelectorAll(".curtain-pill");
+      pills.forEach((p, idx) => {
+        p.classList.toggle("activo", idx === indice);
+        p.textContent = idx === indice ? `${CORTINA_CANALES[idx].nombre} ★` : CORTINA_CANALES[idx].nombre;
+      });
+
+      const cards = curtainTrack.querySelectorAll(".curtain-card");
+      cards.forEach((c, idx) => {
+        c.classList.toggle("activo", idx === indice);
+        const btn = c.querySelector(".curtain-play-btn");
+        if (btn) btn.textContent = idx === indice ? "▶ Ver canal en vivo" : "Seleccionar canal";
+      });
+
+      const dots = curtainDots.querySelectorAll(".curtain-dot");
+      dots.forEach((d, idx) => d.classList.toggle("activo", idx === indice));
+
+      const activa = pills[indice];
+      if (activa && curtainPills.scrollWidth > curtainPills.clientWidth) {
+        const cont = curtainPills.getBoundingClientRect();
+        const pil = activa.getBoundingClientRect();
+        const left = curtainPills.scrollLeft + (pil.left - cont.left) - (cont.width / 2) + (pil.width / 2);
+        curtainPills.scrollTo({ left, behavior: "smooth" });
+      }
+    }
+
+    function enfocarCortina(indice, suave = true) {
+      const total = CORTINA_CANALES.length;
+      const objetivo = ((indice % total) + total) % total;
+      actualizarEstadoVisualCortina(objetivo);
+      const cards = curtainTrack.querySelectorAll(".curtain-card");
+      const targetCard = cards[objetivo];
+      if (targetCard) {
+        const left = targetCard.offsetLeft - (curtainTrack.clientWidth / 2) + (targetCard.offsetWidth / 2);
+        curtainTrack.scrollTo({ left, behavior: suave ? "smooth" : "auto" });
+      }
+    }
+
+    function moverCortina(delta) {
+      enfocarCortina(cortinaIndiceActivo + delta, true);
+    }
+
+    function abrirDesdeCortina(item) {
+      if (item.url) {
+        abrir(item);
+        return;
+      }
+      const listaRec = cache.recomendados || [];
+      const encontrado = listaRec.find(c => c.nombre.toLowerCase().includes(item.matchBuscador));
+      if (encontrado) {
+        abrir(encontrado);
+      } else {
+        buscar.value = item.nombre;
+        cambiarSeccion("recomendados");
+        grid.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    if (curtainTrack) {
+      let scrollDebounce = null;
+      curtainTrack.addEventListener("scroll", () => {
+        clearTimeout(scrollDebounce);
+        scrollDebounce = setTimeout(() => {
+          const cards = curtainTrack.querySelectorAll(".curtain-card");
+          if (!cards.length) return;
+          const centroTrack = curtainTrack.scrollLeft + (curtainTrack.clientWidth / 2);
+          let masCercano = 0;
+          let menorDist = Infinity;
+          cards.forEach((card, idx) => {
+            const centroCard = card.offsetLeft + (card.offsetWidth / 2);
+            const dist = Math.abs(centroTrack - centroCard);
+            if (dist < menorDist) {
+              menorDist = dist;
+              masCercano = idx;
+            }
+          });
+          actualizarEstadoVisualCortina(masCercano);
+        }, 70);
+      });
+    }
+
+    const CORTINA_INTERVALO_MS = 5000;
+    const CORTINA_PAUSA_TRAS_USO_MS = 10000;
+    let cortinaTimer = null;
+    let cortinaPausaHasta = 0;
+
+    function pausarCortinaAuto() {
+      cortinaPausaHasta = Date.now() + CORTINA_PAUSA_TRAS_USO_MS;
+    }
+
+    function cortinaAvanzarAuto() {
+      if (document.hidden) return;
+      if (Date.now() < cortinaPausaHasta) return;
+      moverCortina(1);
+    }
+
+    function detenerCortinaAuto() {
+      if (cortinaTimer) clearInterval(cortinaTimer);
+      cortinaTimer = null;
+    }
+
+    function iniciarCortinaAuto() {
+      detenerCortinaAuto();
+      cortinaTimer = setInterval(cortinaAvanzarAuto, CORTINA_INTERVALO_MS);
+    }
+
+    const seccionCortina = document.querySelector(".curtain-section");
+    if (seccionCortina) {
+      ["pointerdown", "wheel", "touchmove", "keydown", "focusin"].forEach((evento) => {
+        seccionCortina.addEventListener(evento, pausarCortinaAuto, { passive: true });
+      });
+    }
+
+    function normalizarTexto(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/\(opción\s*\d+\)/gi, "")
+        .replace(/\(galavisión\)/gi, "")
+        .replace(/\(vix\)/gi, "")
+        .replace(/\(directo\)|\(cloudflare\)|\(privada\)/gi, "")
+        .replace(/(hd|fhd|sd|latino|mexico|mx|tv|canal|vix|fast|oficial|proxy|pluto|directo|cloudflare)/gi, " ")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function parsearFechaXmltv(raw) {
+      if (!raw) return null;
+      const m = raw.trim().match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*([+-]\d{4}|Z|GMT|UTC)?/i);
+      if (!m) return null;
+      const [, y, mo, d, h, mi, s, tz] = m;
+      const isoBase = `${y}-${mo}-${d}T${h}:${mi}:${s}`;
+      if (!tz || tz.toUpperCase() === "Z" || tz.toUpperCase() === "GMT" || tz.toUpperCase() === "UTC") {
+        return new Date(isoBase + "Z");
+      }
+      const tzFormatted = `${tz.slice(0, 3)}:${tz.slice(3)}`;
+      return new Date(isoBase + tzFormatted);
+    }
+
+    async function descomprimirGzip(arrayBuffer) {
+      if (typeof DecompressionStream === "undefined") {
+        throw new Error("DecompressionStream no soportado");
+      }
+      const ds = new DecompressionStream("gzip");
+      const stream = new Blob([arrayBuffer]).stream().pipeThrough(ds);
+      return await new Response(stream).text();
+    }
+
+    // Convierte la guía por bloques de programas. Entre bloques cede el control al navegador,
+    // para que la barra y las promos de la pantalla de carga sigan avanzando durante la lectura.
+    async function indexarXmltv(xmlString) {
+      const programMap = new Map();
+      const displayToIds = new Map();
+
+      function registrarAlias(alias, channelId) {
+        const key = normalizarTexto(alias);
+        if (!key || !channelId) return;
+        if (!displayToIds.has(key)) displayToIds.set(key, new Set());
+        displayToIds.get(key).add(channelId);
+      }
+
+      const inicioTv = xmlString.indexOf("<tv");
+      if (inicioTv < 0) {
+        throw new Error("XMLTV inválido");
+      }
+      const finAbreTv = xmlString.indexOf(">", inicioTv) + 1;
+      const finCierreTv = xmlString.lastIndexOf("</tv>");
+      const cuerpo = xmlString.slice(finAbreTv, finCierreTv > finAbreTv ? finCierreTv : xmlString.length);
+
+      // Cortes seguros: después de cada </programme> o </channel>, nunca a mitad de un elemento.
+      const cortes = [];
+      const reCorte = /<\/(programme|channel)>/g;
+      let coincidencia;
+      while ((coincidencia = reCorte.exec(cuerpo)) !== null) cortes.push(reCorte.lastIndex);
+
+      const ELEMENTOS_POR_BLOQUE = 1000;
+      const bloques = [];
+      let inicioBloque = 0;
+      for (let k = ELEMENTOS_POR_BLOQUE - 1; k < cortes.length; k += ELEMENTOS_POR_BLOQUE) {
+        bloques.push(cuerpo.slice(inicioBloque, cortes[k]));
+        inicioBloque = cortes[k];
+      }
+      bloques.push(cuerpo.slice(inicioBloque));
+
+      for (const bloque of bloques) {
+        if (!bloque.trim()) continue;
+        const doc = new DOMParser().parseFromString("<tv>" + bloque + "</tv>", "application/xml");
+        if (doc.querySelector("parsererror")) {
+          throw new Error("XMLTV inválido");
+        }
+
+        doc.querySelectorAll("tv > channel").forEach((ch) => {
+          const id = (ch.getAttribute("id") || "").trim();
+          if (!id) return;
+          registrarAlias(id, id);
+          ch.querySelectorAll("display-name").forEach((dn) => {
+            registrarAlias(dn.textContent || "", id);
+          });
+        });
+
+        doc.querySelectorAll("tv > programme").forEach((pr) => {
+          const channelId = (pr.getAttribute("channel") || "").trim();
+          const start = parsearFechaXmltv(pr.getAttribute("start"));
+          const stop = parsearFechaXmltv(pr.getAttribute("stop"));
+          if (!channelId || !start) return;
+
+          const titleEl = pr.querySelector("title");
+          const descEl = pr.querySelector("desc");
+          const catEl = pr.querySelector("category");
+
+          const progObj = {
+            start,
+            stop: stop || new Date(start.getTime() + 60 * 60000),
+            title: (titleEl && titleEl.textContent ? titleEl.textContent.trim() : "Programa sin título"),
+            desc: (descEl && descEl.textContent ? descEl.textContent.trim() : ""),
+            category: (catEl && catEl.textContent ? catEl.textContent.trim() : "")
+          };
+
+          if (!programMap.has(channelId)) programMap.set(channelId, []);
+          programMap.get(channelId).push(progObj);
+        });
+
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      for (const [, list] of programMap.entries()) {
+        list.sort((a, b) => a.start - b.start);
+      }
+
+      epgStore.programMap = programMap;
+      epgStore.displayToIds = displayToIds;
+      epgStore.loaded = true;
+    }
+
+    function cederPantalla() {
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      });
+    }
+
+    async function asegurarEpgCargada() {
+      if (epgStore.loaded) return true;
+      if (epgStore.loading) return epgStore.loading;
+      // Límite de intentos por carga de página: la guía no se vuelve a bajar cada 30 s.
+      if (epgStore.intentos >= EPG_MAX_INTENTOS) return false;
+      epgStore.intentos++;
+
+      epgStore.loading = (async () => {
+        try {
+          const resXml = await conLimite(fetch(EPG_XML_URL), 30000);
+          if (resXml.ok) {
+            const txt = await conLimite(resXml.text(), 30000);
+            await cederPantalla();
+            await indexarXmltv(txt);
+            return true;
+          }
+        } catch (_) {}
+
+        const gzUrls = [EPG_GZ_URL, EPG_LITE_GZ_URL];
+        for (const gzUrl of gzUrls) {
+          try {
+            const resGz = await conLimite(fetch(gzUrl), 30000);
+            if (resGz.ok) {
+              const buf = await conLimite(resGz.arrayBuffer(), 30000);
+              const xmlText = await descomprimirGzip(buf);
+              await cederPantalla();
+              await indexarXmltv(xmlText);
+              return true;
+            }
+          } catch (_) {}
+        }
+
+        try {
+          const resProxy = await conLimite(fetch(conProxy(EPG_XML_URL)), 30000);
+          if (resProxy.ok) {
+            const txt = await conLimite(resProxy.text(), 30000);
+            await cederPantalla();
+            await indexarXmltv(txt);
+            return true;
+          }
+        } catch (_) {}
+
+        return false;
+      })();
+
+      try {
+        return await epgStore.loading;
+      } finally {
+        epgStore.loading = null;
+      }
+    }
+
+    const TITULOS_GENERICOS = ["programacion local", "programacion", "programa sin titulo", "sin informacion", "no information", "por confirmar"];
+    const EPG_IDS_MANUALES = {
+      "Canal 5": ""
+    };
+
+    function esTituloGenerico(tituloProg) {
+      return TITULOS_GENERICOS.includes(normalizarTexto(tituloProg));
+    }
+
+    function buscarIdsCanalEnEpg(nombreCanal) {
+      if (EPG_IDS_MANUALES[nombreCanal]) return [EPG_IDS_MANUALES[nombreCanal]];
+
+      const targetNorm = normalizarTexto(nombreCanal);
+      if (!targetNorm) return [];
+
+      const idsEncontrados = new Set();
+
+      if (epgStore.displayToIds.has(targetNorm)) {
+        epgStore.displayToIds.get(targetNorm).forEach(id => idsEncontrados.add(id));
+      }
+
+      const soloNumero = /^\d+$/.test(targetNorm);
+      if (!idsEncontrados.size && !soloNumero) {
+        for (const [aliasKey, idSet] of epgStore.displayToIds.entries()) {
+          if (` ${aliasKey} `.includes(` ${targetNorm} `) || ` ${targetNorm} `.includes(` ${aliasKey} `)) {
+            idSet.forEach(id => idsEncontrados.add(id));
+          }
+        }
+      }
+
+      return Array.from(idsEncontrados);
+    }
+
+    function formatearHoraCorta(fecha) {
+      return fecha.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function actualizarCarteleraModal(canal) {
+      if (!canal) return;
+
+      const ahora = new Date();
+      epgHora.textContent = `Hora actual: ${formatearHoraCorta(ahora)}`;
+
+      if (!epgStore.loaded) epgActual.textContent = "Cargando guía horaria...";
+      const ok = await asegurarEpgCargada();
+      if (!ok) {
+        epgBadge.textContent = "Sin guía EPG";
+        epgActual.textContent = "No se pudo sincronizar la guía horaria en este momento.";
+        epgDesc.textContent = "";
+        epgSiguiente.textContent = "";
+        epgProgressBar.style.width = "0%";
+        return;
+      }
+
+      const candidateIds = buscarIdsCanalEnEpg(canal.nombre);
+      let listaProgramas = [];
+
+      for (const id of candidateIds) {
+        const reales = (epgStore.programMap.get(id) || []).filter(p => !esTituloGenerico(p.title));
+        if (reales.length > listaProgramas.length) listaProgramas = reales;
+      }
+
+      if (!listaProgramas.length) {
+        epgBadge.textContent = "Guía no disponible";
+        epgActual.textContent = `Sin programación horaria registrada para "${canal.nombre}".`;
+        epgDesc.textContent = "";
+        epgSiguiente.textContent = "";
+        epgProgressBar.style.width = "0%";
+        return;
+      }
+
+      const nowMs = ahora.getTime();
+      let idxActual = listaProgramas.findIndex(p => nowMs >= p.start.getTime() && nowMs < p.stop.getTime());
+
+      if (idxActual === -1) {
+        idxActual = listaProgramas.findIndex(p => p.start.getTime() > nowMs);
+        if (idxActual === -1) idxActual = listaProgramas.length - 1;
+        const progProx = listaProgramas[idxActual];
+        epgBadge.textContent = "Próximo en guía";
+        epgActual.textContent = progProx.title;
+        epgDesc.textContent = progProx.desc || (progProx.category ? `Categoría: ${progProx.category}` : "");
+        epgSiguiente.textContent = `Horario: ${formatearHoraCorta(progProx.start)} – ${formatearHoraCorta(progProx.stop)}`;
+        epgProgressBar.style.width = "0%";
+        return;
+      }
+
+      const actual = listaProgramas[idxActual];
+      const siguiente = listaProgramas[idxActual + 1];
+      const duracionTotal = Math.max(1, actual.stop.getTime() - actual.start.getTime());
+      const transcurrido = Math.min(duracionTotal, Math.max(0, nowMs - actual.start.getTime()));
+      const porcentaje = Math.round((transcurrido / duracionTotal) * 100);
+
+      epgBadge.textContent = "● En vivo ahora";
+      epgActual.textContent = actual.title;
+      epgDesc.textContent = actual.desc || (actual.category ? `Categoría: ${actual.category}` : "");
+      epgSiguiente.textContent = siguiente
+        ? `A continuación (${formatearHoraCorta(siguiente.start)}): ${siguiente.title}`
+        : `Termina a las ${formatearHoraCorta(actual.stop)}`;
+      epgProgressBar.style.width = `${porcentaje}%`;
+    }
+
+    function obtenerIniciales(nombre) {
+      return nombre
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(p => p[0].toUpperCase())
+        .join("");
+    }
+
+    function parsearM3U(texto, etiqueta, usarProxyEnHttp = true) {
+      const lineas = texto.split("\n");
+      let nombreActual = "";
+      let logoActual = "";
+      const lista = [];
+
+      for (let linea of lineas) {
+        linea = linea.trim();
+        if (linea.startsWith("#EXTINF:")) {
+          const logoMatch = linea.match(/tvg-logo="([^"]*)"/i);
+          logoActual = logoMatch ? logoMatch[1].trim() : "";
+
+          const partes = linea.split(",");
+          nombreActual = partes[partes.length - 1].trim() || "Canal";
+        } else if (linea.startsWith("https://") || linea.startsWith("http://")) {
+          const esHttp = linea.startsWith("http://");
+          const urlFinal = usarProxyEnHttp ? conProxy(linea) : linea;
+          const candidato = {
+            nombre: nombreActual,
+            logo: logoActual,
+            categoria: esHttp ? `${etiqueta} · Proxy` : etiqueta,
+            url: urlFinal
+          };
+          if (etiqueta === "VGA PLUS") {
+            const original = urlOriginal(urlFinal);
+            URLS_VGA_PLUS.add(original);
+            if (PATRON_PRINCIPAL_PLEX_CLIENTE.test(nombreActual)) URLS_PLEX_PRINCIPAL.add(original);
+          }
+          if (!esCanalBloqueado(candidato)) {
+            lista.push(candidato);
+          }
+          nombreActual = "";
+          logoActual = "";
+        }
+      }
+      return lista;
+    }
+
+    function filtrarLista(lista, permitidos, nuevaEtiqueta, agregadosGlobal = new Set(), logosRespaldo = {}) {
+      const resultado = [];
+
+      for (const regla of permitidos) {
+        if (agregadosGlobal.has(regla.nombreOficial)) continue;
+        const c = lista.find(item => item.nombre.toLowerCase().includes(regla.match));
+        if (c && !esCanalBloqueado(c)) {
+          agregadosGlobal.add(regla.nombreOficial);
+          resultado.push({
+            nombre: regla.nombreOficial,
+            logo: c.logo || logosRespaldo[regla.nombreOficial] || "",
+            categoria: regla.etiqueta || nuevaEtiqueta,
+            url: c.url
+          });
+        }
+      }
+      return resultado;
+    }
+
+    function sincronizarLogosCortina(listaRecomendados) {
+      let huboCambio = false;
+      CORTINA_CANALES.forEach((item) => {
+        const match = listaRecomendados.find(c => c.nombre.toLowerCase().includes(item.matchBuscador));
+        if (match) {
+          if (!item.logo && match.logo) {
+            item.logo = match.logo;
+            huboCambio = true;
+          }
+          if (!item.url && match.url) {
+            item.url = match.url;
+          }
+        }
+      });
+      if (huboCambio) {
+        renderizarCortina();
+        enfocarCortina(cortinaIndiceActivo, false);
+      }
+    }
+
+    function conLimite(promesa, ms = 15000) {
+      let temporizador = null;
+      const limite = new Promise((_, rechazar) => {
+        temporizador = setTimeout(() => rechazar(new Error("Tiempo de espera agotado")), ms);
+      });
+      return Promise.race([promesa, limite]).finally(() => clearTimeout(temporizador));
+    }
+
+    async function descargarLista(url) {
+      try {
+        const res = await conLimite(fetch(url), 15000);
+        if (res.ok) return await conLimite(res.text(), 20000);
+      } catch (_) {}
+      const resProxy = await conLimite(fetch(conProxy(url)), 15000);
+      if (!resProxy.ok) throw new Error(`HTTP ${resProxy.status}`);
+      return await conLimite(resProxy.text(), 20000);
+    }
+
+    // Listas de respaldo: se piden una vez por sesión y se reutilizan.
+    let respaldoPromesa = null;
+
+    function pedirListasRespaldo() {
+      if (!respaldoPromesa) {
+        respaldoPromesa = Promise.allSettled([
+          descargarLista(URL_ALPLOX_MX),
+          descargarLista(URL_M3UCL_MX),
+          descargarLista(URL_ACERAY50_TV),
+          descargarLista(URL_EGHOST1_GIST),
+          descargarLista(URL_KONE9_ANIME)
+        ]).then((resultados) => {
+          // Si todas fallaron, la próxima vez se vuelve a intentar.
+          if (resultados.every((r) => r.status !== "fulfilled")) respaldoPromesa = null;
+          return resultados;
+        });
+      }
+      return respaldoPromesa;
+    }
+
+    const NOMBRES_BASE_LIMPIOS = [
+      ["Disney Channel Latin América México", "Disney Channel"],
+      ["Canal 5 (Mexico) XET-TDT", "Canal 5"],
+      ["Nick Jr. Latin America", "Nick Jr."],
+      ["ADN40|MX", "ADN 40"]
+    ];
+
+    function limpiarNombreCanal(nombre) {
+      const original = (nombre || "").trim();
+      let n = original;
+      const base = NOMBRES_BASE_LIMPIOS.find(([inicio]) => n.startsWith(inicio));
+      if (base) n = base[1];
+      n = n
+        .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, " ")
+        .replace(/\|\s*[\w ]+$/g, " ")
+        .replace(/(720p|1080p|480p|576p|2160p|4k|uhd|fhd|hd|sd)/gi, " ")
+        .replace(/xet-tdt/gi, " ")
+        .replace(/\s+(mx|cdmx|m[eé]xico)\s*$/gi, " ")
+        .replace(/\s+/g, " ")
+        .replace(/[\s\-–|·:]+$/g, "")
+        .trim();
+      return n || original;
+    }
+
+    const DUPLICADOS_SOLO_PRIMERO = [];
+
+    function limpiarCatalogo(lista) {
+      const limpios = lista
+        .filter((c) => !esCanalBloqueado(c))
+        .map((c) => ({ ...c, nombre: limpiarNombreCanal(c.nombre) }))
+        .filter((c) => !esCanalBloqueado(c));
+      const clave = (nombre) => nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+      const vistosSoloPrimero = new Set();
+      const sinSobrantes = limpios.filter((c) => {
+        const k = clave(c.nombre);
+        if (!DUPLICADOS_SOLO_PRIMERO.includes(k)) return true;
+        if (vistosSoloPrimero.has(k)) return false;
+        vistosSoloPrimero.add(k);
+        return true;
+      });
+
+      const conteo = new Map();
+      sinSobrantes.forEach((c) => {
+        const k = clave(c.nombre);
+        conteo.set(k, (conteo.get(k) || 0) + 1);
+      });
+
+      const vistos = new Map();
+      return sinSobrantes.map((c) => {
+        const k = clave(c.nombre);
+        if (conteo.get(k) < 2) return c;
+        const n = (vistos.get(k) || 0) + 1;
+        vistos.set(k, n);
+        return { ...c, nombre: `${c.nombre} (${n})` };
+      });
+    }
+
+    function claveNombre(nombre) {
+      return (nombre || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function nombreBase(nombre) {
+      return (nombre || "").replace(/\s*\(\d+\)$/, "");
+    }
+
+    function logoPorNombre(nombre) {
+      // Ignora lo que va entre paréntesis: "Las Estrellas (2)" y "Las Estrellas (Opción 2)" cuentan como "Las Estrellas".
+      const base = (nombre || "").replace(/\s*\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+      const clave = claveNombre(base);
+      // Coincidencia por palabras completas: "las estrellas hd" usa el logo oficial de "estrellas".
+      const claveOficial = Object.keys(LOGOS_OFICIALES)
+        .sort((a, b) => b.length - a.length)
+        .find((k) => ` ${clave} `.includes(` ${k} `));
+      if (claveOficial) return LOGOS_OFICIALES[claveOficial];
+      const regla = LOGOS_POR_NOMBRE.find((r) => r.patron.test(base) || r.patron.test(nombre || ""));
+      return regla ? regla.url : "";
+    }
+
+    function completarLogos(lista, pool) {
+      const indice = new Map();
+      const registrar = (nombre, logo) => {
+        const k = claveNombre(nombreBase(nombre));
+        if (k && logo && !indice.has(k)) indice.set(k, logo);
+      };
+      lista.forEach((c) => registrar(c.nombre, c.logo));
+      pool.forEach((p) => registrar(limpiarNombreCanal(p.nombre), p.logo));
+
+      return lista.map((c) => {
+        const logoActual = (c.logo || "").trim();
+        if (logoActual && !logoActual.startsWith("data:")) return c;
+        const logo = logoPorNombre(nombreBase(c.nombre)) || indice.get(claveNombre(nombreBase(c.nombre))) || "";
+        return logo ? { ...c, logo } : c;
+      });
+    }
+
+    function actualizarProgresoCarga(pct, textoDetalle) {
+      const bar = document.getElementById("cargaProgresoBar");
+      const lbl = document.getElementById("cargaPorcentaje");
+      const det = document.getElementById("cargaDetalle");
+      if (bar) bar.style.width = `${pct}%`;
+      if (lbl) lbl.textContent = `${pct}%`;
+      if (det && textoDetalle) det.textContent = textoDetalle;
+    }
+
+    // Textos de la capa de carga por pestaña.
+    const NOMBRE_SECCION_CARGA = { recomendados: "Principal", plex: "VGA PLUS" };
+    let cargasEnCurso = 0;
+    let arranqueEnCurso = false;
+
+    // Muestra la capa de carga de arranque mientras se descarga una pestaña.
+    function mostrarCargaInicial(detalle) {
+      if (!cargaInicial) return;
+      cargaInicial.classList.remove("oculto");
+      cargaInicial.removeAttribute("aria-hidden");
+      if (detalle) actualizarProgresoCarga(5, detalle);
+    }
+
+    // Si la pestaña aún no está en caché, la capa de carga se queda hasta que termine de cargarla.
+    async function cargarSeccion(seccion) {
+      if (seccion !== "recomendados") return;
+      const conDescarga = seccion !== "vip" && cache[seccion] === null;
+      if (conDescarga) {
+        cargasEnCurso++;
+        mostrarCargaInicial(`Cargando ${NOMBRE_SECCION_CARGA[seccion] || "lista"}...`);
+      }
+      try {
+        await cargarSeccionDetallada(seccion);
+      } finally {
+        if (conDescarga && --cargasEnCurso === 0) ocultarCargaInicial();
+      }
+    }
+
+    async function cargarSeccionDetallada(seccion) {
+      estado.style.color = "var(--cyan)";
+      aplicarEstadoSesionUI();
+
+      if (seccion === "vip") {
+        if (requierePinZonaVip() && !zonaVipDesbloqueada) {
+          abrirZonaVip();
+          return;
+        }
+        // Doble Play 30: ni títulos ni logos de canales adultos. Solo la tarjeta genérica (ver renderizar).
+        cache.vip = obtenerPaqueteActivo() === "doble_plus" ? completarLogos([...CANALES_VIP], cache.recomendados || []) : [];
+        renderizar();
+        return;
+      }
+
+      if (cache[seccion] !== null) {
+        renderizar();
+        return;
+      }
+
+      estado.textContent = "Cargando lista...";
+      grid.innerHTML = "";
+      paginacion.classList.remove("visible");
+
+      try {
+        if (seccion === "recomendados") {
+          const paqueteActivo = obtenerPaqueteActivo();
+          actualizarProgresoCarga(25, "Cargando canales nacionales y catálogo...");
+          const [resMx, resEnt, resMov, resFree, resPlex] = await conLimite(Promise.all([
+            fetch(URL_MX),
+            fetch(URL_ENTERTAINMENT),
+            fetch(URL_MOVIES),
+            fetch(URL_FREETV),
+            fetch(URL_PLEX)
+          ]), 20000);
+          const [txtMx, txtEnt, txtMov, txtFree, txtPlex] = await conLimite(Promise.all([
+            resMx.text(),
+            resEnt.text(),
+            resMov.text(),
+            resFree.text(),
+            resPlex.text()
+          ]), 20000);
+
+          actualizarProgresoCarga(55, "Sincronizando señales nacionales...");
+          // Las listas de respaldo se esperan completas: la pestaña Principal se arma una sola vez.
+          const [resAlploxMx, resM3uclMx, resAceray, resEghost, resKone9] = await pedirListasRespaldo();
+
+          const listaMx = parsearM3U(txtMx, "MX");
+          const listaEnt = parsearM3U(txtEnt, "Entertainment");
+          const listaMov = parsearM3U(txtMov, "Movies");
+          const listaFree = parsearM3U(txtFree, "Free-TV");
+          // Etiqueta propia: Principal muestra solo algunos canales de esta lista (nivel abierta).
+          const listaPlex = parsearM3U(txtPlex, "Plex");
+
+          const listaAlploxMx = resAlploxMx.status === "fulfilled" ? parsearM3U(resAlploxMx.value, "México", true) : [];
+          const listaM3uclMx = resM3uclMx.status === "fulfilled" ? parsearM3U(resM3uclMx.value, "México", true) : [];
+          const listaAceray = resAceray.status === "fulfilled" ? parsearM3U(resAceray.value, "Latino", true) : [];
+          const listaEghost = resEghost.status === "fulfilled" ? parsearM3U(resEghost.value, "Deportes/Cine", true) : [];
+          const listaKone9 = resKone9.status === "fulfilled" ? parsearM3U(resKone9.value, "Anime", true) : [];
+          const poolPromovidos = [
+            ...listaAlploxMx,
+            ...listaM3uclMx,
+            ...listaAceray,
+            ...listaEghost,
+            ...listaKone9,
+            ...listaMx,
+            ...listaFree,
+            ...listaPlex
+          ];
+
+          const canalEstrellasMx = listaMx.find(item => item.nombre.toLowerCase().includes("las estrellas"));
+          const logosRespaldo = {
+            "Las Estrellas (Opción 2)": (canalEstrellasMx && canalEstrellasMx.logo) || logoPorNombre("Las Estrellas")
+          };
+
+          const agregados = new Set();
+
+          function agregarDeMx(filtrosCandidatos, nombreMostrar, categoriaMostrar) {
+            if (agregados.has(nombreMostrar)) return [];
+            const encontrados = listaMx.filter((item) => {
+              const n = item.nombre.toLowerCase();
+              return filtrosCandidatos.some((f) => n.includes(f));
+            });
+            if (!encontrados.length) return [];
+            const elegido = encontrados.find((item) => /1080p|720p/i.test(item.nombre)) || encontrados[0];
+            agregados.add(nombreMostrar);
+            return [{
+              nombre: nombreMostrar,
+              logo: elegido.logo || "",
+              categoria: categoriaMostrar,
+              url: elegido.url
+            }];
+          }
+
+          const bloqueSeleccionMx = [
+            ...agregarDeMx(["disney channel"], "Disney Channel Latin América México (720p)", "Infantil"),
+            ...agregarDeMx(["azteca 7"], "Azteca 7 (1080p)", "TV Azteca"),
+            ...agregarDeMx(["bandamax"], "Bandamax (1080p)", "Música"),
+            ...agregarDeMx(["xet-tdt", "canal 5"], "Canal 5 (Mexico) XET-TDT (1080p)", "Televisa"),
+            ...agregarDeMx(["canal 22"], "Canal 22 Nacional (720p)", "México"),
+            ...agregarDeMx(["cinelatino"], "CineLatino (720p)", "Películas"),
+            ...agregarDeMx(["fox"], "FOX (1080p)", "Entretenimiento"),
+            ...agregarDeMx(["mtv latin america", "mtv"], "MTV Latin America (1080p)", "Música"),
+            ...agregarDeMx(["nick jr"], "Nick Jr. Latin America (1080p)", "Infantil")
+          ];
+
+          const bloqueTelevisa = [
+            {
+              nombre: "Canal 5",
+              logo: LOGO_CANAL5,
+              categoria: "Televisa",
+              url: conProxy("http://45.5.118.152:8000/play/a03i/index.m3u8")
+            },
+            {
+              nombre: "Las Estrellas HD",
+              logo: (canalEstrellasMx && canalEstrellasMx.logo) || "",
+              categoria: "Televisa",
+              url: conProxy("http://15.204.246.24:8080/LasEstrellasHD/index.m3u8")
+            },
+            {
+              nombre: "Nu9ve (Galavisión)",
+              logo: "",
+              categoria: "Televisa",
+              url: conProxy("http://168.228.44.241:9997/play/a09e/index.m3u8")
+            },
+            ...filtrarLista(listaMx, TELEVISA_MX, "Televisa", agregados, logosRespaldo),
+            ...filtrarLista(listaFree, TELEVISA_FREETV, "Televisa", agregados, logosRespaldo)
+          ];
+
+          const bloqueAzteca = [
+            {
+              nombre: "Azteca 7",
+              logo: LOGO_AZTECA7,
+              categoria: "TV Azteca",
+              url: conProxy("http://187.245.231.226:8000/play/a0uz/index.m3u8")
+            },
+            ...filtrarLista(listaMx, AZTECA_MX, "TV Azteca", agregados, logosRespaldo),
+            ...filtrarLista(listaPlex, AZTECA_PLEX, "TV Azteca", agregados, logosRespaldo)
+          ];
+
+          const bloqueImagen = [
+            ...filtrarLista(listaMx, IMAGEN_MX, "Imagen", agregados, logosRespaldo)
+          ];
+
+          const bloqueResto = [
+            {
+              nombre: "Investigation Discovery",
+              logo: LOGO_ID,
+              categoria: "Documentales",
+              url: conProxy("http://205.235.6.29:8000/play/a0yt/index.m3u8?hls")
+            },
+            {
+              nombre: "TUDN (VIX)",
+              logo: "",
+              categoria: "Deportes",
+              url: conProxy("https://streaming-live-fcdn.api.prd.univisionnow.com/zona/zona.isml/hls/zona.m3u8")
+            },
+            {
+              nombre: "AyM Deportes",
+              logo: "",
+              categoria: "Deportes",
+              url: conProxy("https://aym-as.otteravision.com/aym/as/as.m3u8")
+            },
+            {
+              nombre: "Cine Premium",
+              logo: "",
+              categoria: "Películas",
+              url: conProxy("http://181.78.8.199:8000/play/a09q/index.m3u8?hls")
+            },
+            {
+              nombre: "Cine Familiar",
+              logo: "",
+              categoria: "Películas",
+              url: conProxy("http://181.78.8.199:8000/play/a09p/index.m3u8?hls")
+            },
+            ...filtrarLista(poolPromovidos, PROMOVIDOS_VERIFICACION, "México", agregados, logosRespaldo),
+            ...filtrarLista(listaMx, RESTO_MX, "México", agregados, logosRespaldo),
+            ...filtrarLista(listaFree, RESTO_FREETV, "México", agregados, logosRespaldo),
+            ...filtrarLista(listaPlex, RESTO_PLEX, "Varios", agregados, logosRespaldo),
+            ...filtrarLista(listaEnt, PERMITIDOS_ENTERTAINMENT, "Entretenimiento", agregados, logosRespaldo),
+            ...filtrarLista(listaMov, PERMITIDOS_MOVIES, "Películas", agregados, logosRespaldo)
+          ];
+
+          const bloqueRecienAgregados = CANALES_RECIEN_AGREGADOS;
+
+          const urlsVipSet = new Set(CANALES_VIP.map((v) => v.url));
+          const nombresVipSet = new Set(CANALES_VIP.map((v) => (v.nombre || "").toLowerCase().trim()));
+          const catalogoBase = completarLogos(limpiarCatalogo([
+            ...bloqueTelevisa,
+            ...bloqueAzteca,
+            ...bloqueImagen,
+            ...bloqueSeleccionMx,
+            ...bloqueResto,
+            ...bloqueRecienAgregados,
+            ...CANALES_NUEVOS
+          ]), [...poolPromovidos, ...listaEnt, ...listaMov]).filter(
+            (c) => !urlsVipSet.has(c.url) && !nombresVipSet.has((c.nombre || "").toLowerCase().trim())
+          );
+
+          cache.recomendados = filtrarCanalesPorPaquete(catalogoBase, paqueteActivo);
+          actualizarContadorPlan();
+
+          actualizarProgresoCarga(75, "Aplicando logotipos y cortina principal...");
+          sincronizarLogosCortina(cache.recomendados);
+        } else if (seccion === "plex") {
+          const paqueteActivo = obtenerPaqueteActivo();
+          const urlsVipSet = new Set(CANALES_VIP.map((v) => v.url));
+          const nombresVipSet = new Set(CANALES_VIP.map((v) => (v.nombre || "").toLowerCase().trim()));
+          const res = await conLimite(fetch(URL_PLEX), 20000);
+          const texto = await conLimite(res.text(), 20000);
+          const basePlex = parsearM3U(texto, "VGA PLUS").filter(
+            (c) => !urlsVipSet.has(c.url) && !nombresVipSet.has((c.nombre || "").toLowerCase().trim())
+          );
+
+          const sinHboPrevio = basePlex.filter((c) => !/^hbo(\s*2)?$/i.test((c.nombre || "").toLowerCase().trim()));
+          const canalesHboPremium = CANALES_RECIEN_AGREGADOS.filter((c) => /^hbo$/i.test((c.nombre || "").trim()));
+          const listaPlexFinal = [...canalesHboPremium, ...sinHboPrevio];
+
+          const catalogoPlex = completarLogos(limpiarCatalogo(listaPlexFinal), cache.recomendados || []).filter(
+            (c) => !urlsVipSet.has(c.url) && !nombresVipSet.has((c.nombre || "").toLowerCase().trim())
+          );
+
+          cache.plex = filtrarCanalesPorPaquete(catalogoPlex, paqueteActivo);
+        }
+
+        actualizarProgresoCarga(arranqueEnCurso ? 80 : 100, arranqueEnCurso ? "Pestaña Principal lista." : "Listo para disfrutar.");
+        renderizar();
+      } catch (e) {
+        estado.textContent = "No se pudo cargar esta lista.";
+        estado.style.color = "#f87171";
+      }
+    }
+
+    function cambiarSeccion(seccion) {
+      if (seccion !== "recomendados") return;
+      seccionActual = seccion;
+      indiceBloque[seccion] = 0;
+      const btnVip = document.getElementById("btnZonaVip");
+      btnRecomendados.classList.toggle("activo", seccion === "recomendados");
+      if (btnPlex) btnPlex.classList.toggle("activo", false);
+      if (btnVip) btnVip.classList.toggle("activo", seccion === "vip");
+      cargarSeccion(seccion);
+    }
+
+    function gruposCatalogo() {
+      const mapa = new Map();
+      const origen = cache.recomendados || [];
+      const selector = document.getElementById("filtroCategoria");
+      const categoria = selector.value;
+      const categorias = [...new Set(origen.map(c => c.categoria))].sort();
+      selector.replaceChildren(new Option("Todas las categorías", ""), ...categorias.map(c => new Option(c,c)));
+      selector.value = categorias.includes(categoria) ? categoria : "";
+      const filtro = buscar.value.trim().toLowerCase();
+      for (const c of origen) {
+        let nombre = nombreBase(c.nombre);
+        if (/^las estrellas(?:\s+(?:hd|sd))?(?:\s*\(opci[oó]n \d+\))?$/i.test(nombre)) nombre = "Las Estrellas";
+        if (/^canal 5(?:\s+(?:hd|sd))?$/i.test(nombre)) nombre = "Canal 5";
+        const k = claveNombre(nombre);
+        if (!mapa.has(k)) mapa.set(k, {...c, nombre, senales: []});
+        const g = mapa.get(k);
+        if (!g.logo && c.logo) g.logo = c.logo;
+        if (!g.senales.some(x => x.url === c.url)) g.senales.push(c);
+      }
+      return [...mapa.values()].filter(g => (!selector.value || g.senales.some(c => c.categoria === selector.value)) && (!filtro || g.senales.some(c => (c.nombre + " " + c.categoria).toLowerCase().includes(filtro)) || g.nombre.toLowerCase().includes(filtro)));
+    }
+    function elegirSenal(g) {
+      if (g.senales.length === 1) return abrir(g.senales[0]);
+      const dialog = document.getElementById("selectorSenal");
+      document.getElementById("tituloSenal").textContent = g.nombre;
+      const lista = document.getElementById("listaSenales");
+      lista.replaceChildren();
+      g.senales.forEach((c,i) => {
+        const b = document.createElement("button");
+        b.className = "tab-btn";
+        b.textContent = `Señal ${i+1} · ${c.nombre}${esBloqueadoParaPaquete(c) ? " 🔒" : ""}`;
+        b.onclick = () => { dialog.close(); abrir(c); };
+        lista.append(b);
+      });
+      dialog.showModal();
+    }
+
+    function siguienteBloque() {
+      const filtro = buscar.value.trim().toLowerCase();
+      const origen = cache[seccionActual] || [];
+      const filtrados = gruposCatalogo();
+
+      if (filtrados.length <= TAMANO_BLOQUE) return;
+
+      const siguienteInicio = indiceBloque[seccionActual] + TAMANO_BLOQUE;
+      indiceBloque[seccionActual] = siguienteInicio >= filtrados.length ? 0 : siguienteInicio;
+      renderizar();
+      grid.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderizar() {
+      if (seccionActual === "vip" && obtenerPaqueteActivo() !== "doble_plus") {
+        grid.innerHTML = "";
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "vip-generica";
+        tarjeta.style.cssText = "grid-column:1 / -1;width:100%;box-sizing:border-box;padding:28px;border-radius:14px;border:1px solid rgba(255,255,255,0.18);text-align:center;max-width:560px;margin:24px auto;font-size:1.05rem;line-height:1.5;";
+        tarjeta.textContent = "Zona VIP - Contenido Adulto - Requiere Plan 50 y PIN";
+        grid.appendChild(tarjeta);
+        paginacion.classList.remove("visible");
+        estado.textContent = "Zona VIP";
+        return;
+      }
+      const filtro = buscar.value.trim().toLowerCase();
+      const origen = cache[seccionActual] || [];
+
+      const filtrados = gruposCatalogo();
+
+      const totalEncontrados = filtrados.length;
+      let inicio = indiceBloque[seccionActual] || 0;
+      if (inicio >= totalEncontrados) {
+        inicio = 0;
+        indiceBloque[seccionActual] = 0;
+      }
+
+      const visibles = totalEncontrados > TAMANO_BLOQUE
+        ? filtrados.slice(inicio, inicio + TAMANO_BLOQUE)
+        : filtrados;
+
+      grid.innerHTML = "";
+      visibles.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = "canal-btn";
+
+        const logoWrap = document.createElement("div");
+        logoWrap.className = "logo-wrap";
+
+        if (c.logo) {
+          const img = document.createElement("img");
+          img.className = "canal-logo";
+          img.src = c.logo;
+          img.alt = c.nombre;
+          img.loading = "lazy";
+          img.onerror = () => {
+            // Si el logo del proveedor no carga, se prueba el logo oficial por nombre antes de poner iniciales.
+            const alterno = logoPorNombre(c.nombre);
+            if (alterno && img.getAttribute("src") !== alterno) {
+              img.src = alterno;
+              return;
+            }
+            logoWrap.innerHTML = `<span class="logo-fallback">${obtenerIniciales(c.nombre)}</span>`;
+          };
+          logoWrap.appendChild(img);
+        } else {
+          logoWrap.innerHTML = `<span class="logo-fallback">${obtenerIniciales(c.nombre)}</span>`;
+        }
+
+        const bloqueado = c.senales.every(esBloqueadoParaPaquete);
+        if (bloqueado) btn.style.opacity = "0.6";
+
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = bloqueado ? `🔒 ${c.categoria}` : c.categoria;
+
+        const nombre = document.createElement("span");
+        nombre.className = "nombre";
+        nombre.textContent = c.nombre;
+
+        btn.appendChild(logoWrap);
+        btn.appendChild(tag);
+        btn.appendChild(nombre);
+        if (c.senales.length > 1) {
+          const opciones = document.createElement("span");
+          opciones.className = "tag";
+          opciones.textContent = `${c.senales.length} señales`;
+          btn.appendChild(opciones);
+        }
+        btn.onclick = () => elegirSenal(c);
+        grid.appendChild(btn);
+      });
+
+      const etiquetas = {
+        plex: "VGA PLUS",
+        recomendados: "Principal",
+        vip: "🔞 Zona VIP"
+      };
+      const etiquetaSeccion = etiquetas[seccionActual] || "Principal";
+
+      if (totalEncontrados > TAMANO_BLOQUE) {
+        const fin = inicio + visibles.length;
+        const bloqueActual = Math.floor(inicio / TAMANO_BLOQUE) + 1;
+        const totalBloques = Math.ceil(totalEncontrados / TAMANO_BLOQUE);
+        estado.textContent = `${etiquetaSeccion}: mostrando ${inicio + 1}–${fin} de ${totalEncontrados} canales`;
+        paginaInfo.textContent = `Bloque ${bloqueActual} de ${totalBloques}`;
+        paginacion.classList.add("visible");
+      } else {
+        estado.textContent = `${totalEncontrados} canales disponibles`;
+        paginacion.classList.remove("visible");
+      }
+    }
+
+    const playerErrorBox = document.getElementById("playerErrorBox");
+    const playerErrorMsg = document.getElementById("playerErrorMsg");
+
+    function ocultarErrorPlayer() {
+      if (playerErrorBox) playerErrorBox.style.display = "none";
+    }
+
+    function mostrarErrorPlayer(mensaje) {
+      if (playerErrorMsg) playerErrorMsg.textContent = mensaje;
+      if (playerErrorBox) playerErrorBox.style.display = "flex";
+    }
+
+    function reintentarCanalActual() {
+      if (!canalAbiertoActual) return;
+      const actual = { ...canalAbiertoActual };
+      abrir(actual);
+    }
+
+    // Mensajes para los códigos que devuelve el Worker: así se ve la causa exacta de un canal que no abre.
+    const MENSAJES_CODIGO_WORKER = {
+      PAQUETE_INSUFICIENTE: "Este contenido está en Doble Play 50",
+      FUENTE_NO_PERMITIDA: "La fuente de este canal no está autorizada en el servidor",
+      REDIRECCION_NO_PERMITIDA: "La fuente de este canal redirige a un destino no autorizado",
+      FUENTE_NO_DISPONIBLE: "La fuente de este canal no responde",
+      FUENTE_ERROR: "La fuente de este canal respondió con error (puede estar fuera de línea)",
+      TIPO_NO_PERMITIDO: "La fuente de este canal envió un formato no compatible",
+    };
+
+    // hls.js no entrega el cuerpo de las respuestas de error, así que se pide de nuevo el manifiesto.
+    async function leerCodigoErrorWorker(url) {
+      try {
+        const respuesta = await fetch(url, { cache: "no-store" });
+        if (respuesta.ok) {
+          await respuesta.body?.cancel();
+          return "";
+        }
+        const datos = await respuesta.json();
+        return typeof datos.codigo === "string" ? datos.codigo : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function mensajeParaErrorHls(data, codigoHttp, codigoWorker) {
+      if (codigoWorker && Object.hasOwn(MENSAJES_CODIGO_WORKER, codigoWorker)) {
+        const texto = MENSAJES_CODIGO_WORKER[codigoWorker];
+        return codigoWorker === "PAQUETE_INSUFICIENTE" ? `${texto}.` : `${texto} (código ${codigoWorker}).`;
+      }
+      if (codigoHttp === 403) return "Este contenido está en Doble Play 50.";
+      if (codigoWorker) return `No se pudo abrir este canal (código ${codigoWorker}).`;
+      if (!data || !data.fatal) return null;
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+        return "No se pudo cargar el flujo de video (revisa la conexión o el proxy de origen).";
+      }
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+        return "El navegador no pudo decodificar el video de este canal (posible códec no compatible como H.265/HEVC o señal interrumpida).";
+      }
+      return "Ocurrió un error al reproducir este canal en el navegador.";
+    }
+
+    // Doble Play 50 se ofrece desde la vitrina. Número de Ventas en formato internacional, sin +.
+    const WHATSAPP_VENTAS = "5217218891530";
+    // Sinopsis, duración y género por canal, con el nombre exacto como llave. Se llena cuando VGA los entregue.
+    // Ejemplo: "Las Estrellas": { genero: "...", duracion: "...", sinopsis: "..." }
+    const METADATOS_VITRINA = {};
+
+    function abrirModalBloqueado(canal) {
+      const modalB = document.getElementById("modalBloqueado");
+      if (!modalB) return;
+      const logo = document.getElementById("bloqueadoLogo");
+      const nombre = document.getElementById("bloqueadoNombre");
+      const detalle = document.getElementById("bloqueadoDetalle");
+      const enlace = document.getElementById("bloqueadoWhatsapp");
+      const meta = METADATOS_VITRINA[canal.nombre] || {};
+      if (logo) {
+        logo.src = canal.logo || "";
+        logo.style.display = canal.logo ? "block" : "none";
+      }
+      if (nombre) nombre.textContent = canal.nombre;
+      if (detalle) {
+        detalle.textContent = [meta.genero || canal.categoria, meta.duracion, meta.sinopsis].filter(Boolean).join(" · ");
+      }
+      if (enlace) {
+        enlace.style.display = "";
+        enlace.title = WHATSAPP_VENTAS ? "" : "Número de Ventas pendiente de configurar";
+        enlace.style.opacity = WHATSAPP_VENTAS ? "1" : "0.6";
+        enlace.href = WHATSAPP_VENTAS
+          ? `https://wa.me/${WHATSAPP_VENTAS}?text=${encodeURIComponent("Hola, quiero cambiarme al Doble Play 50 por $430 al mes, desde enero.")}`
+          : "#";
+      }
+      modalB.classList.add("activo");
+    }
+
+    function cerrarModalBloqueado() {
+      const modalB = document.getElementById("modalBloqueado");
+      if (modalB) modalB.classList.remove("activo");
+    }
+
+    function abrir(canal) {
+      if (canal && esBloqueadoParaPaquete(canal)) {
+        abrirModalBloqueado(canal);
+        return;
+      }
+      limpiar();
+      canalAbiertoActual = canal;
+      titulo.textContent = canal.nombre;
+      modal.classList.add("activo");
+      ocultarErrorPlayer();
+
+      if (!canal || !canal.url) {
+        mostrarErrorPlayer("Este canal aún no tiene una URL de transmisión asignada.");
+        return;
+      }
+
+      const src = urlParaReproducir(canal.url);
+      comprobarSesionServidor(); // si la sesión expiró, manda al login antes de reproducir
+
+      actualizarCarteleraModal(canal);
+      timerEpg = setInterval(() => actualizarCarteleraModal(canalAbiertoActual), 30000);
+
+      if (Hls.isSupported()) {
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(src);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          ocultarErrorPlayer();
+          videoEl.play().catch(() => {});
+        });
+        let sondeoHecho = false; // un solo sondeo por reproducción, aunque hls.js dispare varios errores
+        hlsInstance.on(Hls.Events.ERROR, (_event, data) => {
+          const codigo = data && data.response ? data.response.code : 0;
+          if (codigo === 401) {
+            manejarSesionExpirada();
+            return;
+          }
+          if (codigo === 403 || (data && data.fatal)) {
+            if (sondeoHecho) return;
+            sondeoHecho = true;
+            const canalFallido = canalAbiertoActual;
+            leerCodigoErrorWorker(src).then((codigoWorker) => {
+              if (canalAbiertoActual !== canalFallido) return; // el usuario ya cerró o cambió de canal
+              if (codigoWorker === "SESION_INVALIDA") {
+                manejarSesionExpirada();
+                return;
+              }
+              const mensaje = mensajeParaErrorHls(data, codigo, codigoWorker);
+              if (mensaje) mostrarErrorPlayer(mensaje);
+            });
+          }
+        });
+      } else if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+        videoEl.src = src;
+        videoEl.play().catch(() => {
+          mostrarErrorPlayer("No se pudo iniciar la reproducción en este navegador.");
+        });
+      } else {
+        mostrarErrorPlayer("Tu navegador no soporta reproducción HLS de forma nativa.");
+      }
+    }
+
+    videoEl.addEventListener("error", () => {
+      if (!videoEl.src && !hlsInstance) return;
+      mostrarErrorPlayer("El reproductor encontró un problema con la transmisión o el formato de video.");
+    });
+
+    function limpiar() {
+      ocultarErrorPlayer();
+      if (timerEpg) {
+        clearInterval(timerEpg);
+        timerEpg = null;
+      }
+      canalAbiertoActual = null;
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+    }
+
+    function cerrar() {
+      modal.classList.remove("activo");
+      limpiar();
+    }
+
+    modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
+    const inputPinVipEl = document.getElementById("inputPinVip");
+    const modalBloqueadoEl = document.getElementById("modalBloqueado");
+    if (modalBloqueadoEl) {
+      modalBloqueadoEl.addEventListener("click", (e) => {
+        if (e.target === modalBloqueadoEl) cerrarModalBloqueado();
+      });
+    }
+    const modalPinVipEl = document.getElementById("modalPinVip");
+    if (inputPinVipEl) {
+      inputPinVipEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          verificarPinVip();
+        }
+      });
+    }
+    if (modalPinVipEl) {
+      modalPinVipEl.addEventListener("click", (e) => {
+        if (e.target === modalPinVipEl) cerrarModalPinVip();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (modalPinVipEl && modalPinVipEl.classList.contains("activo")) {
+          cerrarModalPinVip();
+          return;
+        }
+        cerrar();
+      }
+    });
+
+    document.getElementById("filtroCategoria").addEventListener("change", () => { indiceBloque.recomendados = 0; renderizar(); });
+    buscar.addEventListener("input", () => {
+      indiceBloque[seccionActual] = 0;
+      renderizar();
+    });
+
+    renderizarBitacora();
+    renderizarCortina();
+
+    const cargaInicial = document.getElementById("cargaInicial");
+    const cargaDetalle = document.getElementById("cargaDetalle");
+
+    function ocultarCargaInicial() {
+      if (!cargaInicial || cargaInicial.classList.contains("oculto")) return;
+      cargaInicial.classList.add("oculto");
+      cargaInicial.setAttribute("aria-hidden", "true");
+    }
+
+    function refrescarUrlsConToken() {
+      const token = obtenerTokenActual();
+      if (!token) return;
+      const fixUrl = (url) => {
+        if (!url || !url.startsWith(`${PROXY_URL}/?url=`)) return url;
+        if (/[?&]token=/.test(url)) return url.replace(/([?&]token=)[^&]*/, `$1${encodeURIComponent(token)}`);
+        return `${url}&token=${encodeURIComponent(token)}`;
+      };
+      CORTINA_CANALES.forEach((item) => { if (item.url) item.url = fixUrl(item.url); });
+      CANALES_RECIEN_AGREGADOS.forEach((item) => { if (item.url) item.url = fixUrl(item.url); });
+      CANALES_VIP.forEach((item) => { if (item.url) item.url = fixUrl(item.url); });
+    }
+
+    // ORDEN #036 · copia de LAB: canales publicados del catálogo de LAB (los agrega Omar con el agregador).
+    // La página no recibe URLs de origen: reproduce por identificador (?canal=) a través del Worker de LAB.
+    let CANALES_NUEVOS = [];
+    async function cargarNuevosAgregados() {
+      const token = obtenerTokenActual();
+      CANALES_NUEVOS = [];
+      if (!token) return;
+      try {
+        const r = await fetch(`${PROXY_URL}/catalogo`, { headers: { Authorization: `Bearer ${token}` } });
+        const datos = await r.json();
+        if (!r.ok || !datos || datos.ok !== true || !Array.isArray(datos.canales)) return;
+        CANALES_NUEVOS = datos.canales.map((c) => ({
+          nombre: c.nombre,
+          logo: c.logo || "",
+          categoria: "Nuevos agregados",
+          url: `${PROXY_URL}/?canal=${encodeURIComponent(c.id)}`,
+          // A4: candado según el paquete contratado (lo calcula el Worker; sin URLs de origen).
+          bloqueadoServidor: c.locked === true,
+        }));
+      } catch (_) {
+        CANALES_NUEVOS = [];
+      }
+    }
+
+    function manejarSesionExpirada() {
+      if (!obtenerSesionActual()) return;
+      cerrarSesion();
+      ocultarCargaInicial();
+      const errorBox = document.getElementById("loginError");
+      if (errorBox) errorBox.textContent = "Tu sesión expiró. Vuelve a ingresar.";
+    }
+
+    // Pregunta al Worker si el token sigue vigente. Un 401 manda al login; un error de red no.
+    async function comprobarSesionServidor() {
+      const token = obtenerTokenActual();
+      if (!token) {
+        manejarSesionExpirada();
+        return false;
+      }
+      try {
+        const r = await conLimite(fetch(`${PROXY_URL}/sesion`, {
+          headers: { Authorization: `Bearer ${token}` }
+        }), 10000);
+        if (r.status === 401) {
+          manejarSesionExpirada();
+          return false;
+        }
+        return true;
+      } catch (_) {
+        return true;
+      }
+    }
+
+    // Precarga de arranque: la guía baja en paralelo con la Principal. Tope de espera y promociones en la carga.
+    const TOPE_ESPERA_GUIA_MS = 20000;
+    const PROMO_INTERVALO_CARGA_MS = 5000;
+    const PROMOS_CARGA = [
+      "Bienvenido a Doble Play.",
+      "En enero, Doble Play mejora: +10 Mbps. $330: 30 Mbps, VGA TV. $430: 50 Mbps, VGA TV.",
+      "Por qué sube: En enero, tu internet tendrá Doble Respaldo. Si una conexión falla, entra la otra. Menos cortes. VGA respalda nodos y equipos críticos con baterías. Si tu casa tiene respaldo, tu servicio sigue. VGA, una red más resiliente.",
+      "Apps premium incluidas desde Mi VGA."
+    ];
+    let promoTimer = null;
+    let promoEl = null;
+
+    function iniciarPromosCarga() {
+      if (promoEl) return;
+      const caja = document.querySelector("#cargaInicial .carga-caja");
+      const titulo = caja ? caja.querySelector(".carga-titulo") : null;
+      if (!titulo) return;
+      let indice = 0;
+      promoEl = document.createElement("p");
+      promoEl.className = "carga-detalle";
+      promoEl.textContent = PROMOS_CARGA[0];
+      titulo.insertAdjacentElement("afterend", promoEl);
+      promoTimer = setInterval(() => {
+        indice = (indice + 1) % PROMOS_CARGA.length;
+        if (promoEl) promoEl.textContent = PROMOS_CARGA[indice];
+      }, PROMO_INTERVALO_CARGA_MS);
+    }
+
+    function detenerPromosCarga() {
+      if (promoTimer) clearInterval(promoTimer);
+      promoTimer = null;
+      if (promoEl) promoEl.remove();
+      promoEl = null;
+    }
+
+    // Espera la guía con tope. Devuelve "ok", "fallo" o "tope".
+    function esperarGuiaConTope(promesa, ms) {
+      let temporizador = null;
+      const tope = new Promise((resolve) => {
+        temporizador = setTimeout(() => resolve("tope"), ms);
+      });
+      return Promise.race([promesa.then((ok) => (ok ? "ok" : "fallo")), tope]).finally(() => clearTimeout(temporizador));
+    }
+
+    async function iniciarPanel() {
+      mostrarCargaInicial("Preparando tu panel...");
+      iniciarPromosCarga();
+      cargasEnCurso++;
+      arranqueEnCurso = true;
+      try {
+        if (!(await comprobarSesionServidor())) return;
+        refrescarUrlsConToken();
+        await cargarNuevosAgregados();
+        iniciarCortinaAuto();
+        // La guía se descarga en paralelo con la Principal y el tope de espera cuenta desde el arranque.
+        const guia = esperarGuiaConTope(asegurarEpgCargada().catch(() => false), TOPE_ESPERA_GUIA_MS);
+        await cargarSeccion("recomendados");
+        arranqueEnCurso = false;
+        if (!epgStore.loaded) actualizarProgresoCarga(90, "Sincronizando guía de programas...");
+        const resultado = await guia;
+        // Solo llega a 100% si la guía quedó lista. Si falla o se agota el tope, se libera sin llegar a 100%.
+        if (resultado === "ok") actualizarProgresoCarga(100, "Listo para disfrutar.");
+      } finally {
+        arranqueEnCurso = false;
+        detenerPromosCarga();
+        if (--cargasEnCurso === 0) ocultarCargaInicial();
+      }
+    }
+
+    // Inicialización según estado de autenticación
+    const sesionGuardada = obtenerSesionActual();
+    aplicarEstadoLogin(sesionGuardada);
+    if (sesionGuardada) {
+      iniciarPanel();
+    }
+  </script>
+</body>
+</html>
