@@ -1,1 +1,2240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Corrección mínima ORDEN #015 (12/12/2026): el proxy HTTPS envía la sesión del Worker VGA (?token=);
+       un 401 del Worker se separa del proveedor; un JSON de error no se toma como ruta; los reportes ocultan tokens. -->
+  <title>VGA TV · Probador Automático Multi-Región M3U8</title>
+  <!-- Versión fija de hls.js para evitar rupturas por cambios en @latest -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 18px;
+      background: #090d16;
+      color: #f3f4f6;
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sub-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #38bdf8;
+      background: #0f1b2e;
+      border: 1px solid #1e3a5f;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .fila {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .proxy-row {
+      background: #0e1422;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .proxy-row label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .chk-region {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem !important;
+      text-transform: none !important;
+      color: #7dd3fc !important;
+      cursor: pointer;
+      user-select: none;
+      margin-left: auto;
+    }
+    .chk-region input[type="checkbox"] {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      accent-color: #0284c7;
+      cursor: pointer;
+    }
+    select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #283248;
+      background: #121826;
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    select:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    input {
+      flex: 1 1 260px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #283248;
+      background: #121826;
+      color: #fff;
+      font-size: 0.92rem;
+    }
+    input:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #2f3d5c;
+      background: #182236;
+      color: #e5e7eb;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #22304d; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primario {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    button.primario:hover { background: #0369a1; }
+    button.claudia {
+      background: #7c3aed;
+      border-color: #a78bfa;
+      color: #fff;
+    }
+    button.claudia:hover { background: #6d28d9; }
+    button.peligro {
+      background: #7f1d1d;
+      border-color: #dc2626;
+      color: #fecaca;
+    }
+    button.peligro:hover { background: #991b1b; }
+    button.activo {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .btn-mini {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+    }
 
+    video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 10px;
+      border: 1px solid #1f293d;
+      display: block;
+    }
+    #msg {
+      margin: 10px 0 12px;
+      font-size: 0.88rem;
+      color: #93c5fd;
+    }
+
+    /* Badges de los 12 estados accionables + transitorios */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge.idle { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .badge.probando { background: #0c4a6e; color: #7dd3fc; border: 1px solid #0284c7; }
+    .badge.restaurado { background: #1e293b; color: #93c5fd; border: 1px solid #3b82f6; }
+    .badge.vivo { background: #052e16; color: #4ade80; border: 1px solid #16a34a; }
+    .badge.cors { background: #451a03; color: #fcd34d; border: 1px solid #d97706; }
+    .badge.auth { background: #431407; color: #fb923c; border: 1px solid #ea580c; }
+    .badge.rate { background: #422006; color: #fde047; border: 1px solid #ca8a04; }
+    .badge.waf { background: #3b0764; color: #d8b4fe; border: 1px solid #a855f7; }
+    .badge.gone { background: #450a0a; color: #f87171; border: 1px solid #dc2626; }
+    .badge.server { background: #4c0519; color: #fb7185; border: 1px solid #f43f5e; }
+    .badge.codec { background: #500724; color: #f9a8d4; border: 1px solid #db2777; }
+    .badge.manifest_err { background: #4a1d00; color: #fdba74; border: 1px solid #c2410c; }
+    .badge.drm { background: #2e1065; color: #c4b5fd; border: 1px solid #7c3aed; }
+    .badge.proxy_down { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .badge.timeout { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
+
+    /* Panel de diagnóstico ("Tripas") */
+    .diag-card {
+      background: #101624;
+      border: 1px solid #1f2c44;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .diag-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #1d283d;
+    }
+    .diag-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .diag-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .diag-item {
+      background: #0b101b;
+      border: 1px solid #1b2538;
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .diag-item.full { grid-column: 1 / -1; }
+    .diag-label {
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #64748b;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .diag-val {
+      font-size: 0.83rem;
+      color: #f1f5f9;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.35;
+    }
+    .diag-val.err { color: #fca5a5; }
+    .diag-val.warn { color: #fcd34d; }
+    .diag-val.ok { color: #86efac; }
+    .diag-val.accion { color: #38bdf8; font-weight: 700; font-family: system-ui, sans-serif; }
+
+    details.tripas-raw {
+      margin-top: 12px;
+      background: #090d16;
+      border: 1px solid #1b2538;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    details.tripas-raw summary {
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #93c5fd;
+      user-select: none;
+    }
+    pre.raw-box {
+      margin: 8px 0 0;
+      padding: 8px;
+      background: #05080f;
+      border-radius: 6px;
+      color: #cbd5e1;
+      font-size: 0.74rem;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Sección de lista M3U y escáner automático */
+    .lista-box {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #1f293d;
+    }
+    .scan-panel {
+      display: none;
+      background: #101624;
+      border: 1px solid #1f2c44;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .scan-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      background: #0b101b;
+      border: 1px solid #1b2538;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .scan-stats {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0b101b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+      border: 1px solid #1e293b;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.2s ease;
+    }
+
+    .lista-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .item-canal {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #121826;
+      border: 1px solid #253047;
+      font-size: 0.84rem;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .item-canal:hover { border-color: #38bdf8; background: #162033; }
+    .item-canal.st-vivo { border-left: 4px solid #16a34a; }
+    .item-canal.st-probando { border-left: 4px solid #0284c7; }
+    .item-canal.st-cors { border-left: 4px solid #d97706; }
+    .item-canal.st-auth { border-left: 4px solid #ea580c; }
+    .item-canal.st-rate { border-left: 4px solid #ca8a04; }
+    .item-canal.st-waf { border-left: 4px solid #a855f7; }
+    .item-canal.st-gone { border-left: 4px solid #dc2626; }
+    .item-canal.st-server { border-left: 4px solid #f43f5e; }
+    .item-canal.st-codec { border-left: 4px solid #db2777; }
+    .item-canal.st-manifest_err { border-left: 4px solid #c2410c; }
+    .item-canal.st-drm { border-left: 4px solid #7c3aed; }
+    .item-canal.st-proxy_down { border-left: 4px solid #475569; }
+    .item-canal.st-timeout { border-left: 4px solid #64748b; }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .item-canal small.grp {
+      color: #38bdf8;
+      font-size: 0.69rem;
+      font-weight: 600;
+    }
+    .item-nombre {
+      font-weight: 700;
+      color: #f8fafc;
+      font-size: 0.86rem;
+    }
+    .item-accion {
+      color: #38bdf8;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+    .item-meta {
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #94a3b8;
+      word-break: break-all;
+      line-height: 1.3;
+    }
+    .item-meta .m-err { color: #fca5a5; }
+    .item-meta .m-warn { color: #fcd34d; }
+    .item-meta .m-ok { color: #86efac; }
+    .item-meta .m-sub { color: #fdba74; font-weight: 700; }
+    .item-meta .m-sub.drm { color: #c4b5fd; }
+    .trunc-aviso {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 10px;
+      border-radius: 8px;
+      background: #101624;
+      border: 1px dashed #334155;
+      color: #93c5fd;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>
+      <span>Probador Automático · VGA TV</span>
+      <span class="sub-tag">hls.js v1.5.18 · 12 estados · Multi-Región</span>
+    </h1>
+
+    <!-- Sesión del Worker VGA: el proxy HTTPS la exige. Mismo mecanismo que el panel (POST /login y ?token=). -->
+    <div class="proxy-row" id="sesionRow">
+      <span id="sesionEstado" style="font-size:0.84rem;color:#fcd34d;">—</span>
+      <input id="sesionUsuario" type="text" autocomplete="username" placeholder="Usuario VGA" style="flex:0 1 170px;padding:7px 10px;font-size:0.84rem;" />
+      <input id="sesionPassword" type="password" autocomplete="current-password" placeholder="Contraseña" style="flex:0 1 170px;padding:7px 10px;font-size:0.84rem;" />
+      <button type="button" class="btn-mini primario" onclick="iniciarSesionProbador()">Iniciar sesión</button>
+    </div>
+
+    <!-- Selector de Región + Proxy CORS configurable -->
+    <div class="proxy-row">
+      <label for="regionSelect">Región:</label>
+      <select id="regionSelect" onchange="cambiarRegion()">
+        <option value="mx">🇲🇽 México (Cloudflare)</option>
+        <option value="us">🇺🇸 EE. UU. (Proxy US)</option>
+        <option value="eu">🇪🇸 Europa (Proxy EU)</option>
+        <option value="latam">🌎 Sudamérica (Proxy LATAM)</option>
+      </select>
+      <input id="proxyInput" type="url" value="https://vga-tv-prueba-2.acostaenn.workers.dev" placeholder="Pega la URL de tu proxy para esta región (ej. https://tu-proxy-us.vercel.app)" oninput="actualizarUrlRegionActual()" style="padding:7px 10px;font-size:0.84rem;" />
+      <button type="button" class="btn-mini" onclick="restaurarProxyDefault()">Default MX</button>
+      <label class="chk-region" title="Si un canal devuelve AUTH (403/451) o WAF por geobloqueo, intenta automáticamente con las otras regiones configuradas.">
+        <input id="autoRegionChk" type="checkbox" checked onchange="guardarEstadoLocalDebounced()" />
+        Auto-saltar región si hay geobloqueo
+      </label>
+    </div>
+
+    <!-- Probar un solo canal -->
+    <div class="fila">
+      <input id="urlInput" type="url" placeholder="Pega aquí la URL de 1 canal (.m3u8)..." onkeydown="if(event.key==='Enter') probarManual(true)" />
+      <button type="button" class="primario" onclick="probarManual(true)">Probar (Proxy HTTPS)</button>
+      <button type="button" onclick="probarManual(false)">Probar (Directo)</button>
+    </div>
+
+    <!-- Exportar para el agregador de canales (LAB 2) -->
+    <section class="diag-card" aria-label="Exportar para el agregador de canales">
+      <div class="diag-head">
+        <div class="diag-title"><span>Exportar para el agregador (LAB 2)</span></div>
+      </div>
+      <p style="font-size:0.82rem;color:#93c5fd;margin:6px 0;">Esta copia usa el Worker de LAB 2 (vga-tv-prueba-2). Descarga los dos archivos de la misma corrida y súbelos en la página del agregador.</p>
+      <div class="fila">
+        <input id="exportNombre" type="text" maxlength="80" placeholder="Nombre de la señal de 1 canal (para la prueba manual)" />
+      </div>
+      <div class="fila">
+        <button type="button" class="primario" onclick="exportarParaAgregador('reporte')">Descargar reporte.json</button>
+        <button type="button" class="primario" onclick="exportarParaAgregador('registros')">Descargar registros.json</button>
+      </div>
+      <p id="exportMsg" class="aviso" style="font-size:0.82rem;color:#fbbf24;margin:6px 0 0;">Aún no hay archivos descargados.</p>
+      <p style="font-size:0.78rem;color:#f87171;margin:6px 0 0;">registros.json contiene la URL completa de cada señal. No lo compartas ni lo subas a ningún sitio público. Las URLs con parámetros de acceso (token, firma, etc.) se exportan completas, para que el administrador pueda agregar la señal. Trata este archivo como sensible y bórralo después de usarlo.</p>
+    </section>
+
+    <!-- Reproductor -->
+    <video id="video" controls autoplay playsinline aria-label="Reproductor de diagnóstico HLS"></video>
+    <p id="msg">Listo. Pega una URL o carga una lista M3U para analizar automáticamente.</p>
+
+    <!-- Panel de Diagnóstico Automático -->
+    <section class="diag-card" aria-label="Diagnóstico del stream">
+      <div class="diag-head">
+        <div class="diag-title">
+          <span>Veredicto:</span>
+          <span id="diagBadge" class="badge idle" role="status" aria-live="polite">EN ESPERA</span>
+        </div>
+        <div class="diag-actions">
+          <button type="button" class="claudia btn-mini" onclick="copiarParaClaudiaUno()">Copiar para Claudia</button>
+          <button type="button" class="btn-mini" onclick="copiarDiagnostico()">Copiar tripas</button>
+        </div>
+      </div>
+
+      <div class="diag-grid">
+        <div class="diag-item">
+          <div class="diag-label">Acción sugerida</div>
+          <div id="dAccion" class="diag-val accion">—</div>
+        </div>
+        <div class="diag-item">
+          <div class="diag-label">Camino / HTTP / Latencia</div>
+          <div id="dHttp" class="diag-val">—</div>
+        </div>
+        <div class="diag-item">
+          <div class="diag-label">Hora exacta de la prueba</div>
+          <div id="dHora" class="diag-val">—</div>
+        </div>
+        <div class="diag-item">
+          <div class="diag-label">Manifiesto (Tipo / ENDLIST / DRM / Target)</div>
+          <div id="dManifiesto" class="diag-val">—</div>
+        </div>
+        <div class="diag-item">
+          <div class="diag-label">Content-Type / Calidad</div>
+          <div id="dStream" class="diag-val">—</div>
+        </div>
+        <div class="diag-item">
+          <div class="diag-label">Códec / Detalle del reproductor</div>
+          <div id="dCodec" class="diag-val">—</div>
+        </div>
+        <div class="diag-item full">
+          <div class="diag-label">Hacia (Origen → Redirección / Sub-playlist / Segmento)</div>
+          <div id="dHacia" class="diag-val">—</div>
+        </div>
+        <div class="diag-item full">
+          <div class="diag-label">Error / Código exacto</div>
+          <div id="dError" class="diag-val">—</div>
+        </div>
+      </div>
+
+      <details class="tripas-raw">
+        <summary>Ver tripas crudas (Log técnico + cabecera del manifiesto)</summary>
+        <pre id="dRaw" class="raw-box">Aquí aparecerá el log de eventos y las primeras líneas del .m3u8...</pre>
+      </details>
+    </section>
+
+    <!-- Cargador de listas M3U + Escáner Automático -->
+    <div class="lista-box">
+      <div class="fila">
+        <input id="listaInput" type="url" placeholder="Pega aquí la URL de una lista completa (.m3u / .m3u8)..." onkeydown="if(event.key==='Enter') cargarListaM3U(true)" />
+        <button type="button" class="primario" onclick="cargarListaM3U(true)">Cargar lista (Proxy HTTPS)</button>
+        <button type="button" onclick="cargarListaM3U(false)">Cargar lista (Directo)</button>
+      </div>
+
+      <!-- Controles de auto-escaneo -->
+      <div id="scanPanel" class="scan-panel">
+        <div id="scanMetaBar" class="scan-meta-bar">
+          <span id="scanMetaTxt">Sin reporte guardado.</span>
+          <button type="button" class="btn-mini" onclick="borrarReporteGuardado()">Borrar guardado</button>
+        </div>
+
+        <div class="fila" style="margin-bottom:0;">
+          <button id="btnScanStart" type="button" class="primario btn-mini" onclick="iniciarAutoEscaneo()">▶ Auto-escaneo</button>
+          <button id="btnScanStop" type="button" class="peligro btn-mini" onclick="detenerAutoEscaneo()" disabled>■ Detener</button>
+          <button type="button" class="claudia btn-mini" onclick="copiarParaClaudiaLista()">Copiar para Claudia</button>
+          <button type="button" class="btn-mini" onclick="copiarReporteLista()">Copiar todo</button>
+          <button type="button" class="btn-mini" onclick="copiarM3UVivos()">Copiar VIVOS (.m3u)</button>
+          <span id="scanProgresoTxt" style="font-size:0.8rem;color:#93c5fd;margin-left:auto;">0 / 0</span>
+        </div>
+
+        <div class="progress-wrap">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <div class="scan-stats">
+          <button type="button" class="btn-mini activo" data-filtro="TODOS" onclick="setFiltroEstado('TODOS', this)">Todos (<span id="cntTodos">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="VIVO" onclick="setFiltroEstado('VIVO', this)">Vivos (<span id="cntVivos">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="CORS" onclick="setFiltroEstado('CORS', this)">CORS (<span id="cntCors">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="AUTH" onclick="setFiltroEstado('AUTH', this)">AUTH (<span id="cntAuth">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="RATE" onclick="setFiltroEstado('RATE', this)">RATE (<span id="cntRate">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="WAF" onclick="setFiltroEstado('WAF', this)">WAF (<span id="cntWaf">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="GONE" onclick="setFiltroEstado('GONE', this)">GONE (<span id="cntGone">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="SERVER" onclick="setFiltroEstado('SERVER', this)">SERVER (<span id="cntServer">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="CODEC" onclick="setFiltroEstado('CODEC', this)">CODEC (<span id="cntCodec">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="MANIFEST_ERR" onclick="setFiltroEstado('MANIFEST_ERR', this)">MANIF (<span id="cntManif">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="DRM" onclick="setFiltroEstado('DRM', this)">DRM (<span id="cntDrm">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="PROXY_DOWN" onclick="setFiltroEstado('PROXY_DOWN', this)">PROXY (<span id="cntProxyDown">0</span>)</button>
+          <button type="button" class="btn-mini" data-filtro="TIMEOUT" onclick="setFiltroEstado('TIMEOUT', this)">TIMEOUT (<span id="cntTimeout">0</span>)</button>
+          <input id="filtroInput" type="search" placeholder="Filtrar por nombre o grupo..." oninput="renderizarLista()" style="flex:1 1 170px;padding:6px 10px;font-size:0.82rem;" />
+        </div>
+      </div>
+
+      <div id="listaGrid" class="lista-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const PROXY_URL_DEFAULT = "https://vga-tv-prueba-2.acostaenn.workers.dev";
+    const STORAGE_KEY = "vga_tv_probador_ultimo_reporte_v9";
+    const ESTADOS_FALLO = [
+      "CORS", "AUTH", "RATE", "WAF", "GONE", "SERVER",
+      "CODEC", "MANIFEST_ERR", "DRM", "PROXY_DOWN", "TIMEOUT"
+    ];
+
+    const NOMBRES_REGION = {
+      mx: "🇲🇽 MX",
+      us: "🇺🇸 US",
+      eu: "🇪🇸 EU",
+      latam: "🌎 LATAM"
+    };
+
+    let regionesProxy = {
+      mx: PROXY_URL_DEFAULT,
+      us: "",
+      eu: "",
+      latam: ""
+    };
+
+    const regionSelect = document.getElementById("regionSelect");
+    const autoRegionChk = document.getElementById("autoRegionChk");
+    const proxyInput = document.getElementById("proxyInput");
+    const video = document.getElementById("video");
+    const urlInput = document.getElementById("urlInput");
+    const listaInput = document.getElementById("listaInput");
+    const filtroInput = document.getElementById("filtroInput");
+    const listaGrid = document.getElementById("listaGrid");
+    const msg = document.getElementById("msg");
+
+    // Diagnóstico individual
+    const diagBadge = document.getElementById("diagBadge");
+    const dAccion = document.getElementById("dAccion");
+    const dHttp = document.getElementById("dHttp");
+    const dHora = document.getElementById("dHora");
+    const dManifiesto = document.getElementById("dManifiesto");
+    const dStream = document.getElementById("dStream");
+    const dCodec = document.getElementById("dCodec");
+    const dHacia = document.getElementById("dHacia");
+    const dError = document.getElementById("dError");
+    const dRaw = document.getElementById("dRaw");
+
+    // Auto-escáner de lista
+    const scanPanel = document.getElementById("scanPanel");
+    const scanMetaTxt = document.getElementById("scanMetaTxt");
+    const btnScanStart = document.getElementById("btnScanStart");
+    const btnScanStop = document.getElementById("btnScanStop");
+    const scanProgresoTxt = document.getElementById("scanProgresoTxt");
+    const progressBar = document.getElementById("progressBar");
+
+    const cntEls = {
+      TODOS: document.getElementById("cntTodos"),
+      VIVO: document.getElementById("cntVivos"),
+      CORS: document.getElementById("cntCors"),
+      AUTH: document.getElementById("cntAuth"),
+      RATE: document.getElementById("cntRate"),
+      WAF: document.getElementById("cntWaf"),
+      GONE: document.getElementById("cntGone"),
+      SERVER: document.getElementById("cntServer"),
+      CODEC: document.getElementById("cntCodec"),
+      MANIFEST_ERR: document.getElementById("cntManif"),
+      DRM: document.getElementById("cntDrm"),
+      PROXY_DOWN: document.getElementById("cntProxyDown"),
+      TIMEOUT: document.getElementById("cntTimeout")
+    };
+
+    let hls = null;
+    let canalesLista = [];
+    let usarProxyEnLista = true;
+    let ultimoEscaneoMeta = null;
+    let listaTruncadaAlGuardar = false;
+    let pruebaId = 0;
+    let escaneando = false;
+    let cancelarEscaneo = false;
+    let filtroEstado = "TODOS";
+    let debounceSaveTimer = null;
+
+    // Sesión del Worker VGA para el proxy (mecanismo existente). El token vive solo en memoria;
+    // si no hay, se usa la sesión que VGA TV guarda en este mismo origen (misma clave que el panel).
+    const CLAVE_SESION_VGA_TV = "vga_tv_auth_token_v1";
+    let tokenProbador = "";
+    let usuarioProbador = "";
+    let ignorarSesionVga = false;
+
+    function obtenerTokenProbador() {
+      if (tokenProbador) return tokenProbador;
+      if (ignorarSesionVga) return "";
+      try {
+        const d = JSON.parse(localStorage.getItem(CLAVE_SESION_VGA_TV) || "null");
+        return d && typeof d.token === "string" ? d.token : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    // Oculta valores de token en cualquier texto que se muestre o se copie (la URL completa sigue en tu archivo).
+    function redactar(s) {
+      return String(s || "").replace(/([?&](?:token|access_token)=|token%3D)[^&\s"'<]*/gi, "$1***");
+    }
+
+    let diagState = {
+      estado: "IDLE",
+      accion: "—",
+      etiqueta: "",
+      urlOriginal: "",
+      modo: "",
+      fechaHora: "—",
+      http: "—",
+      latencia: "—",
+      contentType: "—",
+      manifiestoInfo: "—",
+      hacia: "—",
+      streamInfo: "—",
+      error: "—",
+      codec: "",
+      fragsOk: 0,
+      logs: [],
+      manifiestoPreview: ""
+    };
+
+    function regionActualKey() {
+      return regionSelect ? regionSelect.value : "mx";
+    }
+
+    function etiquetaRegionActual() {
+      return NOMBRES_REGION[regionActualKey()] || "Proxy";
+    }
+
+    function cambiarRegion() {
+      const k = regionActualKey();
+      proxyInput.value = regionesProxy[k] || "";
+      msg.textContent = proxyInput.value
+        ? `Región cambiada a ${NOMBRES_REGION[k]} (${proxyInput.value}).`
+        : `Región ${NOMBRES_REGION[k]} seleccionada. Pega la URL de tu proxy para esta región.`;
+      guardarEstadoLocalDebounced();
+    }
+
+    function actualizarUrlRegionActual() {
+      const k = regionActualKey();
+      regionesProxy[k] = proxyInput.value.trim().replace(/\/+$/, "");
+      guardarEstadoLocalDebounced();
+    }
+
+    function proxyActual() {
+      return (proxyInput && proxyInput.value ? proxyInput.value.trim() : "").replace(/\/+$/, "");
+    }
+
+    function proxyEfectivo() {
+      return proxyActual() || PROXY_URL_DEFAULT;
+    }
+
+    function conProxy(u, proxyOverride = null) {
+      const base = (proxyOverride || proxyEfectivo()).replace(/\/+$/, "");
+      // El token de sesión solo se envía al Worker de VGA, nunca a un proxy de otra región.
+      const token = base === PROXY_URL_DEFAULT ? obtenerTokenProbador() : "";
+      const extra = token ? `&token=${encodeURIComponent(token)}` : "";
+      return `${base}/?url=${encodeURIComponent(u)}${extra}`;
+    }
+
+    function obtenerOtrasRegionesConfiguradas(proxyExcluido) {
+      const excl = (proxyExcluido || "").replace(/\/+$/, "");
+      const lista = [];
+      for (const [key, url] of Object.entries(regionesProxy)) {
+        const limpia = (url || "").trim().replace(/\/+$/, "");
+        if (limpia && limpia !== excl) {
+          lista.push({ key, nombre: NOMBRES_REGION[key] || key, url: limpia });
+        }
+      }
+      return lista;
+    }
+
+    function restaurarProxyDefault() {
+      regionSelect.value = "mx";
+      regionesProxy.mx = PROXY_URL_DEFAULT;
+      proxyInput.value = PROXY_URL_DEFAULT;
+      msg.textContent = "Proxy restaurado al valor por defecto (🇲🇽 MX · Cloudflare).";
+      guardarEstadoLocalDebounced();
+    }
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function fechaHoraExacta() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    }
+
+    function horaCorta() {
+      const d = new Date();
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    }
+
+    // --- Pistas de autenticación en la URL (token / JWT / HMAC / firma) ---
+    // Solo se leen nombres de parámetros y formatos; nunca se copian valores.
+    const PATRON_PARAM_TOKEN = /^(jwt|token|access_?token|id_?token|auth|authorization|bearer|api_?key|key|hdnts|hdnea|hdntl)$/i;
+    const PATRON_PARAM_FIRMA = /^(hmac|sig|signature|policy|key-pair-id|expires|exp|expiry|x-amz-expires)$/i;
+    const PATRON_JWT = /eyJ[A-Za-z0-9_-]{10,}/;
+    // Cuerpo típico de un proveedor con sesión caducada (aunque el código HTTP sea 200, 401 o 403)
+    const PATRON_SESION_CADUCADA = /SESION_INVALIDA|sesi[oó]n\s+expir|vuelve\s+a\s+ingresar|session\s+expired|invalid\s+session/i;
+    const DETALLE_SESION_WORKER = "Worker VGA: SESION_INVALIDA. El probador no tiene una sesión válida (token ausente o vencido). No es respuesta del proveedor.";
+    const DETALLE_SESION_CADUCADA = "Sesión expirada en el proveedor (SESION_INVALIDA): no se arregla con región ni token; vuelve a ingresar o pide una URL nueva";
+
+    // Devuelve { tieneToken, tipo, pistas } a partir del query string y la ruta
+    function detectarPistasAuth(url) {
+      const vacio = { tieneToken: false, tipo: "Sin token visible", pistas: [] };
+      let u;
+      try { u = new URL(url); } catch (_) { return vacio; }
+
+      let hayJwt = false;
+      let hayFirma = false;
+      const pistas = new Set();
+
+      for (const [k, v] of u.searchParams) {
+        if (PATRON_PARAM_TOKEN.test(k) || /token$/i.test(k)) { hayJwt = true; pistas.add(k); }
+        if (PATRON_PARAM_FIRMA.test(k) || /signature$/i.test(k)) { hayFirma = true; pistas.add(k); }
+        if (PATRON_JWT.test(v)) { hayJwt = true; pistas.add(`${k} (eyJ...)`); }
+      }
+
+      for (const seg of u.pathname.split("/").filter(Boolean)) {
+        if (/^(jwt|token|auth)$/i.test(seg)) { hayJwt = true; pistas.add(seg); }
+        if (/^(hmac|sig|signature)$/i.test(seg)) { hayFirma = true; pistas.add(seg); }
+        if (PATRON_JWT.test(seg)) { hayJwt = true; pistas.add("segmento eyJ..."); }
+      }
+
+      const tipos = [];
+      if (hayJwt) tipos.push("JWT/Token");
+      if (hayFirma) tipos.push("HMAC/Firma");
+      if (!tipos.length) return vacio;
+      return { tieneToken: true, tipo: tipos.join(" + "), pistas: [...pistas] };
+    }
+
+    // Subdiagnóstico de AUTH: "corto" para tarjetas y exportes, "largo" para el detalle del error
+    function subdiagnosticoAuth(url) {
+      const p = detectarPistasAuth(url);
+      if (p.tieneToken) {
+        const pistas = p.pistas.length ? ` (pistas en URL: ${p.pistas.join(", ")})` : "";
+        return { corto: p.tipo, largo: `Posible token/JWT/HMAC vencido o inválido${pistas}` };
+      }
+      return { corto: "Región/Referer", largo: "Posible geobloqueo, Referer/UA o sesión requerida" };
+    }
+
+    // Etiqueta corta del submotivo ("" si el estado no lo tiene)
+    function etiquetaSubEstado(estado, url, error = "") {
+      if (estado === "AUTH") {
+        if ((error || "").includes(DETALLE_SESION_WORKER)) return "Sesión del probador";
+        return (error || "").includes(DETALLE_SESION_CADUCADA) ? "Sesión expirada" : subdiagnosticoAuth(url).corto;
+      }
+      if (estado === "DRM") return "JWT/HMAC no aplica";
+      return "";
+    }
+
+    function etiquetaExportEstado(estado, url, error = "") {
+      const sub = etiquetaSubEstado(estado, url, error);
+      return sub ? `${estado} (${sub})` : estado;
+    }
+
+    function sugerirAccion(estado, url = "", error = "") {
+      if (estado === "AUTH" && (error || "").includes(DETALLE_SESION_WORKER)) {
+        return "🔐 Inicia sesión en el probador (Worker VGA); cambiar de región no lo arregla";
+      }
+      if (estado === "AUTH" && (error || "").includes(DETALLE_SESION_CADUCADA)) {
+        return "🔁 Vuelve a ingresar en el proveedor o pide una URL nueva; cambiar de región no lo arregla";
+      }
+      if (estado === "AUTH") {
+        return detectarPistasAuth(url).tieneToken
+          ? "🔑 Renueva token/firma (posible JWT/HMAC vencido o inválido); si sospechas geobloqueo, prueba otra región"
+          : "🌎 Posible geobloqueo o Referer/UA: prueba el proxy de otra región (ej. https://vga-proxy-us.vercel.app) o activa el salto automático";
+      }
+      return ({
+        VIVO: "✅ Déjalo",
+        CORS: "🔁 Usa proxy",
+        RATE: "⏸️ Baja concurrencia",
+        WAF: "🛡️ Cambia región o referer/UA",
+        GONE: "❌ Bórralo",
+        SERVER: "⚠️ Reintenta luego",
+        CODEC: "❌ No sirve en este navegador",
+        MANIFEST_ERR: "❌ Manifiesto inválido",
+        DRM: "🔐 Requiere licencia DRM (Widevine/FairPlay); renovar JWT/HMAC no lo desbloquea",
+        PROXY_DOWN: "🔌 El proxy no respondió; revisa proxyInput o prueba directo",
+        TIMEOUT: "⏱️ Sin respuesta en 8s; podría ser CORS lento o servidor saturado",
+        PROBANDO: "⏳ Probando...",
+        RESTAURADO: "ℹ️ Sesión previa (pulsa probar)",
+        IDLE: "—"
+      })[estado] || "—";
+    }
+
+    function claseTextoEstado(estado) {
+      if (estado === "VIVO") return "";
+      if (["CORS", "AUTH", "RATE", "WAF", "CODEC", "DRM", "TIMEOUT", "PROXY_DOWN"].includes(estado)) return "warn";
+      if (["GONE", "SERVER", "MANIFEST_ERR"].includes(estado)) return "err";
+      return "";
+    }
+
+    function addLog(linea) {
+      diagState.logs.push(`[${horaCorta()}] ${redactar(linea)}`);
+      renderRaw();
+    }
+
+    function renderRaw() {
+      let salida = diagState.logs.join("\n");
+      if (diagState.manifiestoPreview) {
+        salida += "\n\n--- MANIFIESTO (primeras líneas) ---\n" + diagState.manifiestoPreview;
+      }
+      dRaw.textContent = salida || "Sin datos.";
+    }
+
+    function setVeredicto(estado, textoError = null, claseError = "") {
+      diagState.estado = estado;
+      diagState.accion = sugerirAccion(estado, diagState.urlOriginal, textoError !== null ? textoError : diagState.error);
+      diagBadge.className = "badge " + estado.toLowerCase();
+      const etiquetas = {
+        IDLE: "EN ESPERA",
+        PROBANDO: "PROBANDO...",
+        RESTAURADO: "RESTAURADO",
+        VIVO: "● VIVO",
+        CORS: "● CORS",
+        AUTH: "● AUTH",
+        RATE: "● RATE",
+        WAF: "● WAF",
+        GONE: "● GONE",
+        SERVER: "● SERVER",
+        CODEC: "● CODEC",
+        MANIFEST_ERR: "● MANIFEST_ERR",
+        DRM: "● DRM",
+        PROXY_DOWN: "● PROXY_DOWN",
+        TIMEOUT: "● TIMEOUT"
+      };
+      diagBadge.textContent = etiquetas[estado] || estado;
+      dAccion.textContent = diagState.accion;
+
+      if (estado === "VIVO") {
+        diagState.error = "—";
+        dError.textContent = "—";
+        dError.className = "diag-val";
+      } else if (textoError !== null) {
+        diagState.error = textoError;
+        dError.textContent = textoError;
+        dError.className = "diag-val" + (claseError ? " " + claseError : "");
+      }
+    }
+
+    function esMixedContent(url, usarProxy) {
+      return window.location.protocol === "https:" && /^http:\/\//i.test(url) && !usarProxy;
+    }
+
+    function clasificarHttp(status, bodyText, contentType) {
+      const ct = (contentType || "").toLowerCase();
+      const cuerpo = (bodyText || "").trim();
+      const esM3u = cuerpo.includes("#EXTM3U") || cuerpo.includes("#EXTINF") || cuerpo.includes("#EXT-X-");
+
+      if (status === 401 || status === 403 || status === 451) {
+        return { estado: "AUTH", motivo: `HTTP ${status}: acceso denegado (token, referer, UA o geobloqueo).`, clase: "warn" };
+      }
+      if (status === 429) {
+        return { estado: "RATE", motivo: `HTTP 429: rate limit (demasiadas peticiones).`, clase: "warn" };
+      }
+      if (status === 404 || status === 410) {
+        return { estado: "GONE", motivo: `HTTP ${status}: URL inexistente o canal eliminado.`, clase: "err" };
+      }
+      if (status >= 500) {
+        return { estado: "SERVER", motivo: `HTTP ${status}: error interno o servidor caído.`, clase: "err" };
+      }
+      if (status >= 400) {
+        return { estado: "GONE", motivo: `HTTP ${status}: petición rechazada por el origen.`, clase: "err" };
+      }
+      if (!esM3u) {
+        const pareceWaf = /cloudflare|captcha|access denied|forbidden|geo|blocked|<html/i.test(cuerpo) || ct.includes("text/html");
+        if (pareceWaf) {
+          return { estado: "WAF", motivo: `HTTP ${status}, devolvió HTML/WAF en vez de #EXTM3U.`, clase: "warn" };
+        }
+        return { estado: "MANIFEST_ERR", motivo: `HTTP ${status}, contenido no es M3U8 válido (${ct || "sin CT"}).`, clase: "err" };
+      }
+      return { estado: "VIVO", motivo: `HTTP ${status}: manifiesto #EXTM3U válido.`, clase: "ok" };
+    }
+
+    function analizarManifiesto(texto, baseUrl) {
+      const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const preview = lineas.slice(0, 15).join("\n");
+      const esMaster = lineas.some(l => l.startsWith("#EXT-X-STREAM-INF"));
+      const tieneMediaTag = lineas.some(l => l.startsWith("#EXT-X-MEDIA"));
+      const tieneDrm = lineas.some(l => l.startsWith("#EXT-X-KEY") && !/METHOD=NONE/i.test(l));
+      const tieneEndlist = lineas.some(l => l.startsWith("#EXT-X-ENDLIST"));
+
+      let targetDuration = null;
+      for (const l of lineas) {
+        const m = l.match(/^#EXT-X-TARGETDURATION:(\d+)/i);
+        if (m) { targetDuration = parseInt(m[1], 10); break; }
+      }
+
+      const enlaces = lineas.filter(l => !l.startsWith("#"));
+      const soloMediaSinSegmentos = tieneMediaTag && !esMaster && enlaces.length === 0;
+      const primerEnlace = enlaces[0] || "";
+
+      let destinoResuelto = "";
+      if (primerEnlace) {
+        try {
+          destinoResuelto = new URL(primerEnlace, baseUrl).href;
+        } catch (_) {
+          destinoResuelto = primerEnlace;
+        }
+      }
+
+      const resoluciones = [];
+      for (const l of lineas) {
+        const m = l.match(/RESOLUTION=(\d+x\d+)/i);
+        if (m && !resoluciones.includes(m[1])) resoluciones.push(m[1]);
+      }
+
+      const resumen = `${esMaster ? "Master" : "Media"} · ${enlaces.length} ${esMaster ? "niveles" : "segs"} · ENDLIST=${tieneEndlist ? "sí" : "no"} · KEY=${tieneDrm ? "sí" : "no"}${targetDuration !== null ? ` · TARGET=${targetDuration}s` : ""}`;
+
+      return {
+        esMaster,
+        cantidadEnlaces: enlaces.length,
+        destinoResuelto,
+        resoluciones,
+        tieneDrm,
+        tieneEndlist,
+        targetDuration,
+        soloMediaSinSegmentos,
+        resumen,
+        preview
+      };
+    }
+
+    // Sondeo reutilizable (soporta proxyOverride para saltos multi-región)
+    async function sondearUrl(urlOriginal, usarProxy, timeoutMs = 8000, proxyOverride = null, etiquetaRegion = null) {
+      const fh = fechaHoraExacta();
+      const modo = usarProxy ? `Proxy (${etiquetaRegion || etiquetaRegionActual()})` : "Directo";
+
+      if (esMixedContent(urlOriginal, usarProxy)) {
+        return {
+          estado: "CORS",
+          drm: false,
+          fechaHora: fh,
+          modo,
+          http: "MIXED_CONTENT",
+          latenciaMs: 0,
+          contentType: "—",
+          manifiestoInfo: "—",
+          hacia: urlOriginal,
+          streamInfo: "Bloqueo navegador",
+          error: "MIXED_CONTENT: URL http:// bloqueada desde https:// en modo directo.",
+          clase: "warn",
+          preview: ""
+        };
+      }
+
+      const finalUrl = usarProxy ? conProxy(urlOriginal, proxyOverride) : urlOriginal;
+      const inicio = performance.now();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+
+      try {
+        const res = await fetch(finalUrl, { method: "GET", signal: ctrl.signal });
+        clearTimeout(timer);
+        const ms = Math.round(performance.now() - inicio);
+        const ct = res.headers.get("content-type") || "desconocido";
+        const texto = await res.text();
+
+        const infoHacia = [urlOriginal];
+        if (res.redirected && res.url && res.url !== finalUrl) {
+          infoHacia.push(`Redir: ${res.url}`);
+        }
+
+        const evalHttp = clasificarHttp(res.status, texto, ct);
+        const esM3u = /#EXTM3U|#EXTINF|#EXT-X-/.test(texto);
+        const infoM3u = analizarManifiesto(texto, urlOriginal);
+
+        // Solo un cuerpo M3U tiene destino: un JSON de error no se toma como ruta relativa
+        if (esM3u && infoM3u.destinoResuelto && infoM3u.destinoResuelto !== urlOriginal) {
+          infoHacia.push(redactar(infoM3u.destinoResuelto));
+        }
+
+        let estadoFinal = evalHttp.estado;
+        let errorFinal = evalHttp.motivo;
+        let claseFinal = evalHttp.clase;
+
+        // 401 del Worker VGA (no del proveedor): el probador no tiene una sesión válida
+        const sesionWorker = usarProxy && res.status === 401 && /"codigo"\s*:\s*"SESION_INVALIDA"/.test(texto);
+        if (sesionWorker) {
+          estadoFinal = "AUTH";
+          errorFinal = DETALLE_SESION_WORKER;
+          claseFinal = "warn";
+          ignorarSesionVga = true;
+          tokenProbador = "";
+          pintarSesionProbador();
+        // Sesión caducada en el proveedor: el cuerpo lo dice aunque el código sea 401/403, o 200 con JSON en vez de M3U
+        } else if (PATRON_SESION_CADUCADA.test(texto) && (estadoFinal === "AUTH" || estadoFinal === "MANIFEST_ERR")) {
+          estadoFinal = "AUTH";
+          errorFinal = `HTTP ${res.status}: ${DETALLE_SESION_CADUCADA}`;
+          claseFinal = "warn";
+        } else if (estadoFinal === "AUTH") {
+          errorFinal += ` · ${subdiagnosticoAuth(urlOriginal).largo}`;
+        }
+
+        if (estadoFinal === "VIVO") {
+          if (infoM3u.tieneDrm) {
+            estadoFinal = "DRM";
+            errorFinal = "Stream cifrado (DRM / #EXT-X-KEY). Requiere licencia DRM; renovar JWT o HMAC no lo desbloquea.";
+            claseFinal = "warn";
+          } else if (infoM3u.soloMediaSinSegmentos || infoM3u.cantidadEnlaces === 0) {
+            estadoFinal = "MANIFEST_ERR";
+            errorFinal = "Manifiesto vacío o solo #EXT-X-MEDIA sin segmentos/niveles.";
+            claseFinal = "err";
+          }
+        }
+
+        const streamInfo = (estadoFinal === "VIVO" || estadoFinal === "DRM")
+          ? (infoM3u.esMaster
+              ? `Master (${infoM3u.cantidadEnlaces} calidades${infoM3u.resoluciones.length ? ": " + infoM3u.resoluciones.join(", ") : ""})${infoM3u.tieneDrm ? " · DRM" : ""}`
+              : `Media (${infoM3u.cantidadEnlaces} segmentos)${infoM3u.tieneDrm ? " · DRM" : ""}${infoM3u.tieneEndlist ? " · VOD" : " · LIVE"}`)
+          : "Sin stream válido";
+
+        return {
+          estado: estadoFinal,
+          drm: infoM3u.tieneDrm,
+          fechaHora: fh,
+          modo,
+          http: `HTTP ${res.status}`,
+          latenciaMs: ms,
+          contentType: ct,
+          manifiestoInfo: ["VIVO", "DRM", "MANIFEST_ERR"].includes(estadoFinal) ? infoM3u.resumen : "—",
+          hacia: redactar(infoHacia.join(" → ")),
+          streamInfo,
+          error: errorFinal,
+          clase: claseFinal,
+          preview: redactar(infoM3u.preview),
+          sinReintento: sesionWorker
+        };
+      } catch (err) {
+        clearTimeout(timer);
+        const ms = Math.round(performance.now() - inicio);
+        if (err && err.name === "AbortError") {
+          return {
+            estado: "TIMEOUT",
+            drm: false,
+            fechaHora: fh,
+            modo,
+            http: "TIMEOUT",
+            latenciaMs: ms,
+            contentType: "—",
+            manifiestoInfo: "—",
+            hacia: urlOriginal,
+            streamInfo: "Sin respuesta",
+            error: `TIMEOUT (>${Math.round(timeoutMs / 1000)}s): El servidor no respondió.`,
+            clase: "warn",
+            preview: ""
+          };
+        }
+        if (!usarProxy) {
+          return {
+            estado: "CORS",
+            drm: false,
+            fechaHora: fh,
+            modo,
+            http: "CORS/RED",
+            latenciaMs: ms,
+            contentType: "—",
+            manifiestoInfo: "—",
+            hacia: urlOriginal,
+            streamInfo: "Fallo en directo",
+            error: `CORS/RED en modo directo (${err.message}).`,
+            clase: "warn",
+            preview: ""
+          };
+        }
+        return {
+          estado: "PROXY_DOWN",
+          drm: false,
+          fechaHora: fh,
+          modo,
+          http: "NET_ERR",
+          latenciaMs: ms,
+          contentType: "—",
+          manifiestoInfo: "—",
+          hacia: urlOriginal,
+          streamInfo: "Fallo de proxy/red",
+          error: `NET_ERR en proxy: no se pudo conectar (${err.message}).`,
+          clase: "warn",
+          preview: ""
+        };
+      }
+    }
+
+    // Intenta saltar a otras regiones configuradas si hay AUTH o WAF
+    async function intentarOtrasRegiones(urlOriginal, proxyFallido, timeoutMs = 8000, onLog = null) {
+      if (!autoRegionChk || !autoRegionChk.checked) return null;
+      const alternativas = obtenerOtrasRegionesConfiguradas(proxyFallido);
+      for (const reg of alternativas) {
+        if (onLog) onLog(`🌎 Geobloqueo detectado; probando automáticamente vía ${reg.nombre}...`);
+        const resAlt = await sondearUrl(urlOriginal, true, timeoutMs, reg.url, reg.nombre);
+        if (resAlt.estado === "VIVO") {
+          return { ...resAlt, proxyGanador: reg.url, regionGanadora: reg.nombre };
+        }
+      }
+      return null;
+    }
+
+    function combinarVeredicto(directo, viaProxy) {
+      if (directo && directo.estado === "VIVO") return "VIVO";
+      if (viaProxy && viaProxy.estado === "VIVO") {
+        return directo ? "CORS" : "VIVO";
+      }
+
+      const httpEstados = ["AUTH", "RATE", "GONE", "SERVER", "WAF", "CODEC", "MANIFEST_ERR", "DRM"];
+      if (directo && httpEstados.includes(directo.estado)) return directo.estado;
+      if (viaProxy && httpEstados.includes(viaProxy.estado)) return viaProxy.estado;
+
+      if (directo && directo.http === "TIMEOUT" && (!viaProxy || viaProxy.http === "TIMEOUT")) {
+        return "TIMEOUT";
+      }
+      if (viaProxy && viaProxy.http === "NET_ERR") {
+        return "PROXY_DOWN";
+      }
+      if (viaProxy && viaProxy.http === "TIMEOUT") {
+        return "TIMEOUT";
+      }
+      if (directo && directo.http === "MIXED_CONTENT") return "CORS";
+      return "CORS";
+    }
+
+    function pintarDiagnosticoActual() {
+      setVeredicto(diagState.estado, diagState.error, claseTextoEstado(diagState.estado));
+      const subEstado = etiquetaSubEstado(diagState.estado, diagState.urlOriginal, diagState.error);
+      dHttp.textContent = `${diagState.modo || "—"} · ${diagState.http} · ${diagState.latencia}${subEstado ? ` · ${diagState.estado} · ${subEstado}` : ""}`;
+      dHora.textContent = diagState.fechaHora || "—";
+      dManifiesto.textContent = diagState.manifiestoInfo || "—";
+      dStream.textContent = `${diagState.contentType} · ${diagState.streamInfo}${diagState.fragsOk ? ` · Frags OK: ${diagState.fragsOk}` : ""}`;
+      dCodec.textContent = diagState.codec || "—";
+      dHacia.textContent = diagState.hacia || "—";
+      renderRaw();
+    }
+
+    function resetDiagnostico(url, usarProxy, etiqueta, etiquetaRegion = null) {
+      const fh = fechaHoraExacta();
+      diagState = {
+        estado: "PROBANDO",
+        accion: sugerirAccion("PROBANDO"),
+        etiqueta,
+        urlOriginal: url,
+        modo: usarProxy ? `Proxy (${etiquetaRegion || etiquetaRegionActual()})` : "Directo",
+        fechaHora: fh,
+        http: "Consultando...",
+        latencia: "—",
+        contentType: "—",
+        manifiestoInfo: "—",
+        hacia: url,
+        streamInfo: "Analizando...",
+        error: "Analizando conexión y manifiesto...",
+        codec: "",
+        fragsOk: 0,
+        logs: [],
+        manifiestoPreview: ""
+      };
+      pintarDiagnosticoActual();
+      addLog(`Iniciando prueba: ${etiqueta} [${diagState.modo}]`);
+      addLog(`Hora exacta: ${fh}`);
+      addLog(`Origen: ${url}`);
+    }
+
+    function limpiar() {
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+
+    function intentarReproducirVideo() {
+      video.play().catch((err) => {
+        if (err && err.name === "NotAllowedError") {
+          addLog("AUTOPLAY_BLOQUEADO: la URL es válida; pulsa play manualmente.");
+          msg.textContent = "Autoplay bloqueado por el navegador. Pulsa play (la URL es válida).";
+        } else if (err) {
+          addLog(`PLAY_ERROR: ${err.message || "desconocido"}`);
+        }
+      });
+    }
+
+    function iniciarReproductorHls(finalUrl, idActual, etiqueta, usarProxy) {
+      limpiar();
+      if (window.Hls && Hls.isSupported()) {
+        hls = new Hls({ enableWorker: true });
+        hls.loadSource(finalUrl);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+          if (idActual !== pruebaId) return;
+          const niveles = (data && data.levels) ? data.levels : [];
+          if (niveles.length === 0) {
+            addLog("HLS.js: Manifiesto parseado sin niveles; esperando LEVEL_LOADED/FRAG_LOADED.");
+            return;
+          }
+          const resTxt = niveles
+            .map(l => (l.height ? `${l.height}p` : (l.bitrate ? `${Math.round(l.bitrate / 1000)}kbps` : "auto")))
+            .filter((v, i, a) => a.indexOf(v) === i)
+            .join(", ");
+          const codecsTxt = niveles
+            .map(l => l.codecSet || l.videoCodec || l.audioCodec || "")
+            .filter((v, i, a) => v && a.indexOf(v) === i)
+            .join(" / ");
+          if (codecsTxt && !diagState.codec) diagState.codec = codecsTxt;
+          diagState.streamInfo = `${niveles.length} calidad(es): ${resTxt}`;
+          addLog(`HLS.js: Manifiesto parseado (${niveles.length} nivel/es: ${resTxt}).`);
+          msg.textContent = `Reproduciendo: ${etiqueta}`;
+          pintarDiagnosticoActual();
+          intentarReproducirVideo();
+        });
+
+        hls.on(Hls.Events.LEVEL_LOADED, (_e, data) => {
+          if (idActual !== pruebaId) return;
+          const frags = data && data.details && Array.isArray(data.details.fragments) ? data.details.fragments : [];
+          if (frags.length === 0) {
+            const tieneNiveles = hls && hls.levels && hls.levels.length > 0;
+            if (!tieneNiveles) {
+              addLog("HLS.js: LEVEL_LOADED sin segmentos y sin niveles.");
+              setVeredicto("MANIFEST_ERR", "Nivel cargado sin segmentos válidos.", "err");
+              pintarDiagnosticoActual();
+              guardarEstadoLocal();
+            } else {
+              addLog(`HLS.js: LEVEL_LOADED sin segmentos aún (nivel ${data.level}); esperando FRAG_LOADED.`);
+            }
+          } else if (frags[0]) {
+            const dur = typeof frags[0].duration === "number" ? `${frags[0].duration.toFixed(1)}s` : "N/A";
+            addLog(`HLS.js: Nivel listo (${frags.length} segmentos, 1er seg: ${dur}).`);
+          }
+        });
+
+        hls.on(Hls.Events.FRAG_LOADED, (_e, data) => {
+          if (idActual !== pruebaId) return;
+          diagState.fragsOk++;
+          if (diagState.fragsOk === 1) {
+            const fragUrl = data && data.frag && data.frag.url ? data.frag.url : "";
+            addLog(`HLS.js: Primer fragmento OK${fragUrl ? " -> " + fragUrl : ""}`);
+            addLog("VEREDICTO VIVO: manifiesto válido y video recibiéndose.");
+            setVeredicto("VIVO");
+          }
+          pintarDiagnosticoActual();
+          guardarEstadoLocalDebounced();
+        });
+
+        hls.on(Hls.Events.ERROR, (_e, data) => {
+          if (idActual !== pruebaId || !data) return;
+          const code = data.response ? data.response.code : null;
+          const detalle = `${data.type} / ${data.details}${code ? ` (HTTP ${code})` : ""}`;
+          addLog(`HLS.js ${data.fatal ? "FATAL" : "aviso"}: ${detalle}`);
+
+          if (!data.fatal) return;
+
+          const estadosDefinitivos = ["DRM", "AUTH", "GONE", "WAF", "MANIFEST_ERR"];
+          if (estadosDefinitivos.includes(diagState.estado)) {
+            addLog(`HLS.js ${detalle} ignorado; veredicto ya es ${diagState.estado}.`);
+            return;
+          }
+
+          let nuevoEstado = "SERVER";
+          if (data.type === "mediaError" || data.type === "muxError") {
+            nuevoEstado = "CODEC";
+            diagState.codec = data.details || data.type;
+          } else if (data.type === "networkError" && (code === 401 || code === 403 || code === 451)) {
+            nuevoEstado = "AUTH";
+          } else if (data.type === "networkError" && code === 429) {
+            nuevoEstado = "RATE";
+          } else if (data.type === "networkError" && (code === 404 || code === 410)) {
+            nuevoEstado = "GONE";
+          } else if (data.type === "networkError" && code >= 500) {
+            nuevoEstado = "SERVER";
+          } else if (data.type === "networkError" && !code) {
+            nuevoEstado = usarProxy ? "TIMEOUT" : "CORS";
+          } else if (data.details && /manifest/i.test(data.details)) {
+            nuevoEstado = "MANIFEST_ERR";
+          }
+
+          msg.textContent = `Fallo (${nuevoEstado}): ${detalle}`;
+          const subAuth = nuevoEstado === "AUTH" ? ` · ${subdiagnosticoAuth(diagState.urlOriginal).largo}` : "";
+          setVeredicto(nuevoEstado, `HLS.js fatal: ${detalle}${subAuth}`, claseTextoEstado(nuevoEstado));
+          pintarDiagnosticoActual();
+          guardarEstadoLocal();
+        });
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = finalUrl;
+        video.onplaying = () => {
+          if (idActual !== pruebaId) return;
+          addLog("Reproductor nativo: reproduciendo video (VIVO).");
+          setVeredicto("VIVO");
+          pintarDiagnosticoActual();
+          guardarEstadoLocalDebounced();
+        };
+        video.onerror = () => {
+          if (idActual !== pruebaId) return;
+          addLog("Reproductor nativo: error de decodificación/carga.");
+          diagState.codec = "nativeError";
+          setVeredicto("CODEC", "Error nativo: el navegador no pudo decodificar el stream.", "warn");
+          pintarDiagnosticoActual();
+          guardarEstadoLocal();
+        };
+        video.play().catch((err) => {
+          if (err && err.name === "NotAllowedError") {
+            addLog("AUTOPLAY_BLOQUEADO (nativo): pulsa play manualmente.");
+            if (diagState.estado === "PROBANDO") {
+              setVeredicto("VIVO", "Manifiesto cargado; autoplay bloqueado. Pulsa play.", "");
+              pintarDiagnosticoActual();
+            }
+          } else if (err) {
+            addLog(`PLAY_ERROR: ${err.message || "desconocido"}`);
+          }
+        });
+        msg.textContent = `Reproduciendo nativo: ${etiqueta}`;
+      } else {
+        msg.textContent = "Navegador sin soporte HLS.";
+        setVeredicto("CODEC", "Este navegador no soporta HLS.", "warn");
+        pintarDiagnosticoActual();
+        guardarEstadoLocal();
+      }
+    }
+
+    async function cargar(url, usarProxy = true, etiqueta = "Stream", proxyOverride = null, regionOverride = null) {
+      if (!url) {
+        msg.textContent = "Escribe o selecciona una URL válida.";
+        return;
+      }
+      if (usarProxy && !proxyOverride && !proxyEfectivo()) {
+        msg.textContent = "Configura un proxy CORS arriba (o pulsa Default MX).";
+        return;
+      }
+
+      pruebaId++;
+      const idActual = pruebaId;
+
+      limpiar();
+      urlInput.value = url;
+      msg.textContent = `Analizando ${etiqueta}...`;
+      resetDiagnostico(url, usarProxy, etiqueta, regionOverride);
+
+      if (esMixedContent(url, usarProxy)) {
+        diagState.http = "MIXED_CONTENT";
+        diagState.latencia = "0 ms";
+        setVeredicto("CORS", "MIXED_CONTENT: URL http:// bloqueada desde https:// en modo directo. Usa Proxy HTTPS.", "warn");
+        pintarDiagnosticoActual();
+        addLog("Mixed Content (http:// en https:// sin proxy).");
+        msg.textContent = "Mixed Content: usa Proxy HTTPS.";
+        guardarEstadoLocal();
+        return;
+      }
+
+      const proxyUsado = proxyOverride || proxyEfectivo();
+      const finalUrl = usarProxy ? conProxy(url, proxyUsado) : url;
+
+      // 1) Sondeo de tripas en paralelo (con salto multi-región automático si hay AUTH/WAF)
+      sondearUrl(url, usarProxy, 12000, proxyOverride, regionOverride).then(async (res) => {
+        if (idActual !== pruebaId) return;
+
+        // Si hubo geobloqueo (AUTH/WAF), intentamos automáticamente otras regiones configuradas
+        if ((res.estado === "AUTH" || res.estado === "WAF") && autoRegionChk && autoRegionChk.checked && !res.sinReintento) {
+          const desbloqueado = await intentarOtrasRegiones(url, usarProxy ? proxyUsado : "", 10000, addLog);
+          if (idActual !== pruebaId) return;
+          if (desbloqueado) {
+            diagState.modo = `Proxy (${desbloqueado.regionGanadora})`;
+            diagState.fechaHora = desbloqueado.fechaHora;
+            diagState.http = desbloqueado.http;
+            diagState.latencia = `${desbloqueado.latenciaMs} ms`;
+            diagState.contentType = desbloqueado.contentType;
+            diagState.manifiestoInfo = desbloqueado.manifiestoInfo;
+            diagState.hacia = desbloqueado.hacia;
+            diagState.streamInfo = desbloqueado.streamInfo;
+            diagState.manifiestoPreview = desbloqueado.preview;
+            addLog(`✅ ¡Desbloqueado automáticamente vía ${desbloqueado.regionGanadora}! Recargando reproductor...`);
+            msg.textContent = `🌎 Desbloqueado vía ${desbloqueado.regionGanadora}: ${etiqueta}`;
+            setVeredicto("PROBANDO", `Desbloqueado vía ${desbloqueado.regionGanadora}. Cargando video...`, "");
+            pintarDiagnosticoActual();
+            iniciarReproductorHls(conProxy(url, desbloqueado.proxyGanador), idActual, etiqueta, true);
+            return;
+          }
+        }
+
+        diagState.fechaHora = res.fechaHora;
+        diagState.http = res.http;
+        diagState.latencia = `${res.latenciaMs} ms`;
+        diagState.contentType = res.contentType;
+        diagState.manifiestoInfo = res.manifiestoInfo;
+        diagState.hacia = res.hacia;
+        diagState.streamInfo = res.streamInfo;
+        diagState.manifiestoPreview = res.preview;
+        if (res.drm) diagState.codec = "DRM (#EXT-X-KEY)";
+
+        addLog(`Sondeo: ${res.estado} | ${res.http} (${res.latenciaMs} ms)`);
+        addLog(`Hacia: ${res.hacia}`);
+        addLog(`Detalle: ${res.error}`);
+
+        if (res.estado !== "VIVO") {
+          setVeredicto(res.estado, res.error, res.clase);
+          pintarDiagnosticoActual();
+          guardarEstadoLocal();
+          const definitivos = ["DRM", "AUTH", "GONE", "WAF", "MANIFEST_ERR", "PROXY_DOWN"];
+          if (definitivos.includes(res.estado) && hls) {
+            addLog(`HLS.js detenido: veredicto ${res.estado} ya determinado por sondeo.`);
+            hls.destroy();
+            hls = null;
+          }
+        } else {
+          if (diagState.estado === "PROBANDO") {
+            setVeredicto("PROBANDO", "Manifiesto OK. Esperando primer fragmento de video...", "");
+          }
+          pintarDiagnosticoActual();
+          guardarEstadoLocalDebounced();
+        }
+      });
+
+      // 2) Reproductor HLS.js
+      iniciarReproductorHls(finalUrl, idActual, etiqueta, usarProxy);
+    }
+
+    function probarManual(usarProxy) {
+      const u = urlInput.value.trim();
+      cargar(u, usarProxy, usarProxy ? `Manual · ${etiquetaRegionActual()}` : "Manual · Directo");
+    }
+
+    function lineaParaClaudia(estado, nombre, http, hacia, error, accion, url = "") {
+      const limpio = (s) => String(s || "N/A").replace(/\s+/g, " ").trim();
+      return `[${etiquetaExportEstado(estado, url, error)}] ${limpio(nombre)} | ${limpio(http)} | ${limpio(accion || sugerirAccion(estado, url, error))} | Hacia: ${limpio(hacia)} | Error: ${limpio(error)}`;
+    }
+
+    function copiarAlPortapapeles(texto, mensajeOk) {
+      navigator.clipboard.writeText(redactar(texto)).then(() => {
+        msg.textContent = mensajeOk;
+      }).catch(() => {
+        msg.textContent = "No se pudo copiar automáticamente (revisa permisos del navegador).";
+      });
+    }
+
+    function copiarParaClaudiaUno() {
+      if (!diagState.urlOriginal) {
+        msg.textContent = "Prueba un canal primero antes de copiar para Claudia.";
+        return;
+      }
+      const salida = [
+        `Hora: ${diagState.fechaHora} | Camino: ${diagState.modo}`,
+        lineaParaClaudia(diagState.estado, diagState.etiqueta || "Canal", diagState.http, diagState.hacia, diagState.error, diagState.accion, diagState.urlOriginal)
+      ].join("\n");
+      copiarAlPortapapeles(salida, "Copiado para Claudia (1 canal). Solo pega en el chat.");
+    }
+
+    function copiarDiagnostico() {
+      const resumen = [
+        `=== DIAGNÓSTICO VGA TV ===`,
+        `Hora exacta: ${diagState.fechaHora}`,
+        `Estado: ${diagState.estado} (${diagState.accion})`,
+        `Canal: ${diagState.etiqueta || "N/A"}`,
+        `Camino: ${diagState.modo || "N/A"} | ${diagState.http} | ${diagState.latencia}`,
+        `Manifiesto: ${diagState.manifiestoInfo}`,
+        `Códec: ${diagState.codec || "—"}`,
+        `Content-Type: ${diagState.contentType}`,
+        `Hacia: ${diagState.hacia}`,
+        `Stream: ${diagState.streamInfo} (Frags OK: ${diagState.fragsOk})`,
+        `Error/Código: ${diagState.error}`,
+        `Submotivo: ${etiquetaSubEstado(diagState.estado, diagState.urlOriginal, diagState.error) || "—"}`
+      ].join("\n");
+      copiarAlPortapapeles(resumen, "Tripas copiadas al portapapeles.");
+    }
+
+    // --- Persistencia con debounce (1500 ms) ---
+    function guardarEstadoLocalDebounced() {
+      if (debounceSaveTimer) clearTimeout(debounceSaveTimer);
+      debounceSaveTimer = setTimeout(() => {
+        debounceSaveTimer = null;
+        guardarEstadoLocal();
+      }, 1500);
+    }
+
+    function guardarEstadoLocal() {
+      if (debounceSaveTimer) {
+        clearTimeout(debounceSaveTimer);
+        debounceSaveTimer = null;
+      }
+      try {
+        listaTruncadaAlGuardar = canalesLista.length > 600;
+        const payload = {
+          guardadoEn: fechaHoraExacta(),
+          regionActiva: regionActualKey(),
+          regionesProxy,
+          autoRegion: autoRegionChk ? autoRegionChk.checked : true,
+          proxyUrl: proxyInput.value.trim(),
+          urlInput: urlInput.value.trim(),
+          listaInput: listaInput.value.trim(),
+          usarProxyEnLista,
+          ultimoEscaneoMeta,
+          truncado: listaTruncadaAlGuardar,
+          totalOriginal: canalesLista.length,
+          diagState: {
+            estado: diagState.estado,
+            accion: diagState.accion,
+            etiqueta: diagState.etiqueta,
+            urlOriginal: diagState.urlOriginal,
+            modo: diagState.modo,
+            fechaHora: diagState.fechaHora,
+            http: diagState.http,
+            latencia: diagState.latencia,
+            contentType: diagState.contentType,
+            manifiestoInfo: diagState.manifiestoInfo,
+            hacia: diagState.hacia,
+            streamInfo: diagState.streamInfo,
+            error: diagState.error,
+            codec: diagState.codec,
+            fragsOk: diagState.fragsOk,
+            logs: diagState.logs.slice(-30),
+            manifiestoPreview: diagState.manifiestoPreview
+          },
+          canalesLista: canalesLista.slice(0, 600)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        actualizarBarraMeta();
+      } catch (_) {}
+    }
+
+    function cargarEstadoLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+
+        if (data.regionesProxy && typeof data.regionesProxy === "object") {
+          regionesProxy = { ...regionesProxy, ...data.regionesProxy };
+        }
+        if (data.regionActiva && regionSelect) {
+          regionSelect.value = data.regionActiva;
+        }
+        if (typeof data.autoRegion === "boolean" && autoRegionChk) {
+          autoRegionChk.checked = data.autoRegion;
+        }
+        proxyInput.value = regionesProxy[regionActualKey()] || data.proxyUrl || "";
+        if (data.urlInput) urlInput.value = data.urlInput;
+        if (data.listaInput) listaInput.value = data.listaInput;
+        if (typeof data.usarProxyEnLista === "boolean") usarProxyEnLista = data.usarProxyEnLista;
+        listaTruncadaAlGuardar = Boolean(data.truncado);
+
+        if (data.diagState && data.diagState.urlOriginal) {
+          const estadoPrevio = data.diagState.estado || "IDLE";
+          diagState = { ...diagState, ...data.diagState };
+          diagState.estado = "RESTAURADO";
+          diagState.accion = sugerirAccion("RESTAURADO");
+          diagState.error = `Sesión anterior: ${estadoPrevio} (no está reproduciendo ahora).`;
+          pintarDiagnosticoActual();
+        }
+
+        if (Array.isArray(data.canalesLista) && data.canalesLista.length) {
+          canalesLista = data.canalesLista;
+          ultimoEscaneoMeta = data.ultimoEscaneoMeta || {
+            fechaHora: data.guardadoEn || fechaHoraExacta(),
+            modo: usarProxyEnLista ? "Proxy→Directo" : "Directo→Proxy"
+          };
+          scanPanel.style.display = "block";
+          actualizarContadores();
+          actualizarBarraMeta();
+          renderizarLista();
+          msg.textContent = `Reporte restaurado (${ultimoEscaneoMeta.fechaHora} · no está reproduciendo).`;
+        }
+      } catch (_) {}
+    }
+
+    function borrarReporteGuardado() {
+      if (!confirm("¿Borrar el último reporte guardado?")) return;
+      detenerAutoEscaneo();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      canalesLista = [];
+      ultimoEscaneoMeta = null;
+      listaTruncadaAlGuardar = false;
+      listaGrid.innerHTML = "";
+      scanPanel.style.display = "none";
+      msg.textContent = "Reporte guardado eliminado.";
+    }
+
+    function actualizarBarraMeta() {
+      if (!ultimoEscaneoMeta) {
+        scanMetaTxt.textContent = "Sin escaneo registrado todavía.";
+        return;
+      }
+      const avisoTrunc = listaTruncadaAlGuardar ? " · ⚠️ Guardados primeros 600 canales" : "";
+      scanMetaTxt.textContent = `Última prueba: ${ultimoEscaneoMeta.fechaHora} · Camino: ${ultimoEscaneoMeta.modo}${avisoTrunc}`;
+    }
+
+    // --- Listas M3U + Auto-escaneo ---
+    function parsearM3U(texto) {
+      const lineas = texto.split(/\r?\n/);
+      const items = [];
+      let nombreActual = "";
+      let grupoActual = "";
+
+      for (let linea of lineas) {
+        linea = linea.trim();
+        if (!linea) continue;
+
+        if (linea.startsWith("#EXTINF:")) {
+          const grpMatch = linea.match(/group-title="([^"]*)"/i);
+          grupoActual = grpMatch ? grpMatch[1].trim() : "Lista M3U";
+          const idxComa = linea.lastIndexOf(",");
+          nombreActual = idxComa !== -1 ? linea.slice(idxComa + 1).trim() : "Canal sin nombre";
+        } else if (!linea.startsWith("#") && /^https?:\/\//i.test(linea)) {
+          items.push({
+            id: items.length,
+            nombre: nombreActual || "Canal sin nombre",
+            grupo: grupoActual || "Lista M3U",
+            url: linea,
+            estado: "IDLE",
+            fechaHora: "",
+            modo: "",
+            http: "",
+            latenciaMs: null,
+            hacia: "",
+            error: "",
+            detalle: "",
+            accion: "",
+            codec: "",
+            proxyGanador: "",
+            regionGanadora: ""
+          });
+          nombreActual = "";
+          grupoActual = "";
+        }
+      }
+      return items;
+    }
+
+    async function descargarTextoLista(url, usarProxy) {
+      if (usarProxy) {
+        const resProxy = await fetch(conProxy(url));
+        if (!resProxy.ok) throw new Error(`HTTP ${resProxy.status}`);
+        return await resProxy.text();
+      }
+      if (!esMixedContent(url, false)) {
+        const resDirecta = await fetch(url);
+        if (resDirecta.ok) return await resDirecta.text();
+        throw new Error(`HTTP ${resDirecta.status}`);
+      }
+      throw new Error("MIXED_CONTENT (usa Proxy HTTPS)");
+    }
+
+    async function cargarListaM3U(conProxyPorDefecto) {
+      const urlLista = listaInput.value.trim();
+      if (!urlLista) {
+        msg.textContent = "Pega primero la URL de la lista .m3u o .m3u8.";
+        return;
+      }
+      if (conProxyPorDefecto && !proxyEfectivo()) {
+        msg.textContent = "Configura un proxy CORS arriba (o pulsa Default MX).";
+        return;
+      }
+
+      detenerAutoEscaneo();
+      usarProxyEnLista = conProxyPorDefecto;
+      msg.textContent = "Descargando y leyendo lista M3U...";
+      listaGrid.innerHTML = "";
+      scanPanel.style.display = "none";
+
+      try {
+        const texto = await descargarTextoLista(urlLista, conProxyPorDefecto);
+        canalesLista = parsearM3U(texto);
+
+        if (!canalesLista.length) {
+          msg.textContent = "No se encontraron canales dentro de esa lista (o no es un M3U válido).";
+          return;
+        }
+
+        filtroInput.value = "";
+        filtroEstado = "TODOS";
+        document.querySelectorAll("[data-filtro]").forEach(b => b.classList.toggle("activo", b.dataset.filtro === "TODOS"));
+        ultimoEscaneoMeta = {
+          fechaHora: fechaHoraExacta(),
+          modo: usarProxyEnLista ? `Proxy (${etiquetaRegionActual()})→Directo` : `Directo→Proxy (${etiquetaRegionActual()})`
+        };
+        scanPanel.style.display = "block";
+        actualizarBarraMeta();
+        actualizarContadores();
+        renderizarLista();
+        iniciarAutoEscaneo();
+      } catch (err) {
+        msg.textContent = `No se pudo descargar la lista (${err.message}).`;
+      }
+    }
+
+    function contarCanales() {
+      const counts = {
+        TODOS: canalesLista.length,
+        VIVO: 0, CORS: 0, AUTH: 0, RATE: 0, WAF: 0, GONE: 0,
+        SERVER: 0, CODEC: 0, MANIFEST_ERR: 0, DRM: 0, PROXY_DOWN: 0, TIMEOUT: 0
+      };
+      let probados = 0;
+
+      for (const c of canalesLista) {
+        if (c.estado === "IDLE" || c.estado === "PROBANDO") continue;
+        probados++;
+        if (counts[c.estado] !== undefined) counts[c.estado]++;
+      }
+      return { counts, probados };
+    }
+
+    function actualizarContadores() {
+      const { counts, probados } = contarCanales();
+      Object.keys(cntEls).forEach(k => {
+        if (cntEls[k]) cntEls[k].textContent = counts[k];
+      });
+      scanProgresoTxt.textContent = `${probados} / ${counts.TODOS}`;
+      progressBar.style.width = counts.TODOS ? `${Math.round((probados / counts.TODOS) * 100)}%` : "0%";
+      return counts;
+    }
+
+    function setFiltroEstado(estado, btnEl) {
+      filtroEstado = estado;
+      document.querySelectorAll("[data-filtro]").forEach(b => b.classList.remove("activo"));
+      if (btnEl) btnEl.classList.add("activo");
+      renderizarLista();
+    }
+
+    async function iniciarAutoEscaneo() {
+      if (!canalesLista.length || escaneando) return;
+      escaneando = true;
+      cancelarEscaneo = false;
+      btnScanStart.disabled = true;
+      btnScanStop.disabled = false;
+
+      const pendientes = canalesLista.filter(c => c.estado === "IDLE");
+      const cola = pendientes.length ? pendientes : canalesLista;
+      if (!pendientes.length) {
+        canalesLista.forEach(c => {
+          c.estado = "IDLE"; c.fechaHora = ""; c.modo = ""; c.http = "";
+          c.latenciaMs = null; c.hacia = ""; c.error = ""; c.detalle = ""; c.accion = ""; c.codec = "";
+          c.proxyGanador = ""; c.regionGanadora = "";
+        });
+      }
+
+      const hayProxy = Boolean(proxyEfectivo());
+      const modoOrden = (usarProxyEnLista && hayProxy)
+        ? `Proxy (${etiquetaRegionActual()})→Directo`
+        : (hayProxy ? `Directo→Proxy (${etiquetaRegionActual()})` : "Directo");
+      msg.textContent = `Escaneando ${cola.length} canales (${modoOrden}, concurrencia 2)...`;
+
+      ultimoEscaneoMeta = {
+        fechaHora: fechaHoraExacta(),
+        modo: modoOrden
+      };
+      actualizarBarraMeta();
+      actualizarContadores();
+      renderizarLista();
+
+      const CONCURRENCIA = 2;
+      let idx = 0;
+      let completados = 0;
+
+      async function worker() {
+        while (idx < cola.length && !cancelarEscaneo) {
+          const canal = cola[idx++];
+          canal.estado = "PROBANDO";
+          renderizarTarjetaUnica(canal);
+
+          let primero = null;
+          let segundo = null;
+          let saltoRegional = null;
+          const tieneProxy = Boolean(proxyEfectivo());
+
+          if (usarProxyEnLista && tieneProxy) {
+            primero = await sondearUrl(canal.url, true, 8000);
+            const falloProxy = primero.estado === "CORS"
+              || primero.estado === "PROXY_DOWN"
+              || primero.estado === "TIMEOUT"
+              || primero.http === "NET_ERR"
+              || primero.http === "TIMEOUT";
+            if (falloProxy && !cancelarEscaneo) {
+              segundo = await sondearUrl(canal.url, false, 8000);
+            }
+          } else {
+            primero = await sondearUrl(canal.url, false, 8000);
+            const falloRed = ["CORS/RED", "MIXED_CONTENT", "NET_ERR", "TIMEOUT"].includes(primero.http)
+              || primero.estado === "TIMEOUT";
+            if (falloRed && tieneProxy && !cancelarEscaneo) {
+              segundo = await sondearUrl(canal.url, true, 8000);
+            }
+          }
+
+          if (cancelarEscaneo) {
+            canal.estado = "IDLE";
+            renderizarTarjetaUnica(canal);
+            break;
+          }
+
+          const directo = (usarProxyEnLista && tieneProxy) ? segundo : primero;
+          const viaProxy = (usarProxyEnLista && tieneProxy) ? primero : segundo;
+          let estadoFinal = combinarVeredicto(directo, viaProxy);
+
+          // Auto-salto de región si hay AUTH o WAF
+          if ((estadoFinal === "AUTH" || estadoFinal === "WAF") && autoRegionChk && autoRegionChk.checked && !cancelarEscaneo && !(viaProxy && viaProxy.sinReintento)) {
+            saltoRegional = await intentarOtrasRegiones(canal.url, tieneProxy ? proxyEfectivo() : "", 8000);
+            if (saltoRegional) {
+              estadoFinal = "VIVO";
+              canal.proxyGanador = saltoRegional.proxyGanador;
+              canal.regionGanadora = saltoRegional.regionGanadora;
+            }
+          }
+
+          const principal = saltoRegional || segundo || primero;
+
+          canal.estado = estadoFinal;
+          canal.accion = saltoRegional ? `🌎 VIVO vía ${saltoRegional.regionGanadora}` : sugerirAccion(canal.estado, canal.url, ([directo, viaProxy].find(p => p && p.estado === canal.estado) || {}).error);
+          canal.http = saltoRegional
+            ? `${primero.http} → ${saltoRegional.http}`
+            : (segundo ? `${primero.http} → ${segundo.http}` : primero.http);
+          canal.latenciaMs = principal.latenciaMs;
+          canal.hacia = (saltoRegional && saltoRegional.hacia) || (viaProxy && viaProxy.hacia) || (directo && directo.hacia) || canal.url;
+          const probeConEstadoFinal = [directo, viaProxy].find(p => p && p.estado === canal.estado);
+          canal.error = canal.estado === "VIVO"
+            ? ""
+            : ((probeConEstadoFinal && probeConEstadoFinal.error) || (principal.error || primero.error || ""));
+          const probesFallidos = [directo, viaProxy].filter(p => p && p.estado !== canal.estado && p.estado !== "VIVO" && p.error);
+          canal.detalle = saltoRegional
+            ? `Desbloqueado automáticamente saltando a ${saltoRegional.regionGanadora}`
+            : (probesFallidos.length > 0 ? probesFallidos[0].error : "");
+          canal.fechaHora = primero.fechaHora;
+          canal.modo = saltoRegional
+            ? `Proxy (${saltoRegional.regionGanadora})`
+            : (segundo
+                ? ((usarProxyEnLista && tieneProxy) ? "Proxy→Directo" : "Directo→Proxy")
+                : ((usarProxyEnLista && tieneProxy) ? `Proxy (${etiquetaRegionActual()})` : "Directo"));
+          completados++;
+
+          actualizarContadores();
+          renderizarTarjetaUnica(canal);
+
+          if (completados % 8 === 0) guardarEstadoLocalDebounced();
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+
+      const workers = [];
+      for (let i = 0; i < Math.min(CONCURRENCIA, cola.length); i++) {
+        workers.push(worker());
+      }
+      await Promise.all(workers);
+
+      escaneando = false;
+      btnScanStart.disabled = false;
+      btnScanStop.disabled = true;
+      ultimoEscaneoMeta.fechaHora = fechaHoraExacta();
+      const cnt = actualizarContadores();
+      guardarEstadoLocal();
+      renderizarLista();
+
+      const resumen = ESTADOS_FALLO.filter(e => cnt[e] > 0).map(e => `${cnt[e]} ${e}`).join(", ");
+      msg.textContent = cancelarEscaneo
+        ? "Auto-escaneo detenido (avance guardado)."
+        : `Escaneo terminado: ${cnt.VIVO} vivos${resumen ? " · Fallos: " + resumen : " (sin fallos)"}.`;
+    }
+
+    function detenerAutoEscaneo() {
+      if (escaneando) {
+        cancelarEscaneo = true;
+        btnScanStop.disabled = true;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function htmlTarjeta(c) {
+      const claseBadge = c.estado.toLowerCase();
+      const textoBadge = c.estado === "IDLE" ? "PENDIENTE" : c.estado;
+      const claseMsg = c.estado === "VIVO"
+        ? "m-ok"
+        : (["CORS", "AUTH", "RATE", "WAF", "CODEC", "DRM", "PROXY_DOWN", "TIMEOUT"].includes(c.estado) ? "m-warn" : "m-err");
+      const metaTop = c.http
+        ? `${c.modo || "Directo"} · ${c.http}${c.latenciaMs !== null ? ` · ${c.latenciaMs}ms` : ""}${c.fechaHora ? ` · ${c.fechaHora.slice(11)}` : ""}`
+        : "Sin probar";
+      const subEst = etiquetaSubEstado(c.estado, c.url, c.error);
+      const subTxt = subEst
+        ? ` <span class="m-sub${c.estado === "DRM" ? " drm" : ""}">${escapeHtml(`${c.estado} · ${subEst}`)}</span>`
+        : "";
+      const accionTxt = c.accion ? `<div class="item-accion">${escapeHtml(c.accion)}</div>` : "";
+      const metaHacia = c.hacia ? `<div><strong>Hacia:</strong> ${escapeHtml(c.hacia)}</div>` : "";
+      const metaErr = c.error ? `<div class="${claseMsg}">${escapeHtml(c.error)}</div>` : "";
+      const metaDetalle = c.detalle && c.detalle !== c.error
+        ? `<div style="color:#64748b;font-size:0.7rem;margin-top:3px;">↳ ${escapeHtml(c.detalle)}</div>`
+        : "";
+
+      return `
+        <div class="item-top">
+          <small class="grp">${escapeHtml(c.grupo)}</small>
+          <span class="badge ${claseBadge}">${textoBadge}</span>
+        </div>
+        <div class="item-nombre">${escapeHtml(c.nombre)}</div>
+        ${accionTxt}
+        <div class="item-meta">
+          <div>${escapeHtml(metaTop)}${subTxt}</div>
+          ${metaHacia}
+          ${metaErr}
+          ${metaDetalle}
+        </div>
+      `;
+    }
+
+    function renderizarTarjetaUnica(c) {
+      const el = document.getElementById(`canal-card-${c.id}`);
+      if (!el) return;
+      el.className = `item-canal st-${c.estado.toLowerCase()}`;
+      el.innerHTML = htmlTarjeta(c);
+    }
+
+    function renderizarLista() {
+      const q = filtroInput.value.trim().toLowerCase();
+      const filtrados = canalesLista.filter(c => {
+        const coincideTexto = !q || c.nombre.toLowerCase().includes(q) || c.grupo.toLowerCase().includes(q);
+        const coincideEstado = filtroEstado === "TODOS" || c.estado === filtroEstado;
+        return coincideTexto && coincideEstado;
+      });
+
+      listaGrid.innerHTML = "";
+      filtrados.slice(0, 250).forEach((c) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = `canal-card-${c.id}`;
+        btn.className = `item-canal st-${c.estado.toLowerCase()}`;
+        btn.innerHTML = htmlTarjeta(c);
+        const preferirProxy = (c.estado === "CORS" || Boolean(c.proxyGanador)) ? true : usarProxyEnLista;
+        btn.onclick = () => cargar(c.url, preferirProxy, c.nombre, c.proxyGanador || null, c.regionGanadora || null);
+        listaGrid.appendChild(btn);
+      });
+
+      if (filtrados.length > 250) {
+        const aviso = document.createElement("div");
+        aviso.className = "trunc-aviso";
+        aviso.textContent = `… y ${filtrados.length - 250} canales más (usa el filtro para acotar).`;
+        listaGrid.appendChild(aviso);
+      }
+    }
+
+    function copiarParaClaudiaLista() {
+      if (!canalesLista.length) {
+        msg.textContent = "No hay lista cargada todavía.";
+        return;
+      }
+      const fallos = canalesLista.filter(c => ESTADOS_FALLO.includes(c.estado));
+      const hora = (ultimoEscaneoMeta && ultimoEscaneoMeta.fechaHora) ? ultimoEscaneoMeta.fechaHora : fechaHoraExacta();
+      const camino = (ultimoEscaneoMeta && ultimoEscaneoMeta.modo) ? ultimoEscaneoMeta.modo : "Doble";
+
+      if (!fallos.length) {
+        const sinFallos = `Hora: ${hora} | Camino: ${camino} | Sin canales con fallo (${canalesLista.length} revisados).`;
+        copiarAlPortapapeles(sinFallos, "No hubo fallos; se copió el resumen limpio.");
+        return;
+      }
+
+      const cnt = contarCanales().counts;
+      const resumenFallos = ESTADOS_FALLO
+        .filter(e => cnt[e] > 0)
+        .map(e => `${cnt[e]} ${e}`)
+        .join(", ");
+
+      const lineas = [
+        `Hora: ${hora} | Camino: ${camino} | Fallos: ${resumenFallos} (de ${canalesLista.length})`,
+        ...fallos.map(c => lineaParaClaudia(c.estado, c.nombre, c.http, c.hacia || c.url, c.error, c.accion, c.url))
+      ];
+
+      copiarAlPortapapeles(
+        lineas.join("\n"),
+        `Copiado para Claudia (${fallos.length} fallos: ${resumenFallos}). Solo pega.`
+      );
+    }
+
+    function copiarReporteLista() {
+      if (!canalesLista.length) return;
+      const hora = (ultimoEscaneoMeta && ultimoEscaneoMeta.fechaHora) ? ultimoEscaneoMeta.fechaHora : fechaHoraExacta();
+      const camino = (ultimoEscaneoMeta && ultimoEscaneoMeta.modo) ? ultimoEscaneoMeta.modo : "Doble";
+      const lineas = [
+        `Hora: ${hora} | Camino: ${camino} | Total: ${canalesLista.length}`,
+        ...canalesLista.map(c => lineaParaClaudia(c.estado, c.nombre, c.http || "N/A", c.hacia || c.url, c.error || "OK", c.accion, c.url))
+      ];
+      copiarAlPortapapeles(lineas.join("\n"), "Reporte completo copiado al portapapeles.");
+    }
+
+    function copiarM3UVivos() {
+      const vivos = canalesLista.filter(c => c.estado === "VIVO");
+      if (!vivos.length) {
+        msg.textContent = "No hay canales VIVOS para exportar todavía.";
+        return;
+      }
+      const m3u = ["#EXTM3U"];
+      vivos.forEach(c => {
+        m3u.push(`#EXTINF:-1 group-title="${c.grupo}",${c.nombre}`);
+        m3u.push(c.url);
+      });
+      copiarAlPortapapeles(m3u.join("\n"), `Copiados ${vivos.length} canales VIVOS en formato .m3u.`);
+    }
+
+    // --- Sesión del Worker VGA (mecanismo existente: POST /login y ?token=) ---
+    const sesionEstado = document.getElementById("sesionEstado");
+    const sesionUsuario = document.getElementById("sesionUsuario");
+    const sesionPassword = document.getElementById("sesionPassword");
+
+    // ---- EXPORT AGREGADOR INICIO ----
+    // Exporta reporte.json y registros.json en el formato que lee el agregador de canales (LAB 2).
+    // Solo lectura de los resultados que ya tiene el probador. No cambia diagnósticos ni peticiones.
+    const AGREGADOR_MAPA = {
+      VIVO: "apta_con_observaciones",
+      CODEC: "no_apta_reproduccion",
+      MANIFEST_ERR: "no_apta_reproduccion",
+      DRM: "no_apta_reproduccion",
+      AUTH: "no_apta_restriccion_acceso",
+      GONE: "no_apta_origen",
+      SERVER: "no_apta_origen",
+      RATE: "no_apta_origen"
+    };
+    const AGREGADOR_NO_EXPORTA = ["IDLE", "PROBANDO", "PENDIENTE", "SESION_INVALIDA"];
+    // ORDEN DE CONTINUIDAD (A6): las URLs con parámetros de acceso se exportan completas.
+    // Ya no se omiten: si el probador reproduce la señal, el agregador la puede seleccionar.
+
+    function diagnosticoAgregador(estado) {
+      return AGREGADOR_MAPA[estado] || "no_concluyente";
+    }
+
+    function disponibilidadAgregador(diagnostico) {
+      if (diagnostico === "lista_apta") return "ok";
+      if (diagnostico === "apta_con_observaciones") return "degradada";
+      return "caida";
+    }
+
+    // Igual que slugNombre del agregador y del probador de la CLI.
+    function slugAgregador(nombre) {
+      const base = String(nombre || "")
+        .normalize("NFD").replace(/[̀-ͯ]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+        .slice(0, 40).replace(/-+$/g, "");
+      return base.length >= 3 ? base : `canal-${base || "sin-nombre"}`.slice(0, 40);
+    }
+
+    // Recibe los resultados del probador y devuelve los dos archivos y la lista de omitidos.
+    function construirExportAgregador(canales, manual, nombreManual, hoy) {
+      const candidatas = [];
+      const omitidas = [];
+      for (const c of canales || []) {
+        if (c && c.url) candidatas.push({ nombre: String(c.nombre || "Canal sin nombre").trim(), url: c.url, estado: c.estado, origen: "lista" });
+      }
+      if (manual && manual.urlOriginal) {
+        if (!nombreManual) omitidas.push("prueba de 1 canal (falta escribir su nombre)");
+        else candidatas.push({ nombre: nombreManual, url: manual.urlOriginal, estado: manual.estado, origen: "manual" });
+      }
+      const senales = [];
+      for (const s of candidatas) {
+        if (AGREGADOR_NO_EXPORTA.includes(s.estado)) continue;
+        senales.push(s);
+      }
+      const reporte = {
+        version: "probador-web-lab2-v1",
+        fecha: hoy,
+        resumen: {},
+        fuentes: senales.map((s) => {
+          const diagnostico = diagnosticoAgregador(s.estado);
+          return { nombre: s.nombre, diagnostico, estado_web: s.estado, origen: s.origen };
+        })
+      };
+      for (const f of reporte.fuentes) reporte.resumen[f.diagnostico] = (reporte.resumen[f.diagnostico] || 0) + 1;
+      const registros = senales.map((s) => {
+        const diagnostico = diagnosticoAgregador(s.estado);
+        const activa = diagnostico === "lista_apta" || diagnostico === "apta_con_observaciones";
+        return {
+          id: slugAgregador(s.nombre),
+          nombre: s.nombre.slice(0, 80),
+          logo: "",
+          categoria: "general",
+          orden: 0,
+          paquetes: [],
+          disponibilidad: disponibilidadAgregador(diagnostico),
+          publicacion: "borrador",
+          referencia_autorizacion: "",
+          fecha_validacion: hoy,
+          fuentes: [{ url: s.url, rol: "principal", estado: activa ? "activa" : "caida" }]
+        };
+      });
+      return { reporte, registros, omitidas };
+    }
+
+    function descargarArchivoAgregador(nombreArchivo, datos) {
+      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = nombreArchivo;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function exportarParaAgregador(cual) {
+      const msg = document.getElementById("exportMsg");
+      const nombreManual = (document.getElementById("exportNombre").value || "").trim();
+      const hoy = new Date().toISOString().slice(0, 10);
+      const { reporte, registros, omitidas } = construirExportAgregador(canalesLista, diagState, nombreManual, hoy);
+      const avisoOmitidas = omitidas.length ? ` Omitido: ${omitidas.join("; ")}.` : "";
+      const avisoSensible = registros.some((r) => r.fuentes[0].url.includes("?")) ? " El archivo incluye URLs con parámetros de acceso: trátalo como sensible." : "";
+      if (registros.length === 0) {
+        msg.textContent = "No hay señales con resultado para exportar. Prueba un canal o escanea una lista." + avisoOmitidas;
+        return;
+      }
+      if (cual === "reporte") {
+        descargarArchivoAgregador("reporte.json", reporte);
+        msg.textContent = `Descargado reporte.json con ${registros.length} señal(es). Descarga también registros.json de esta misma corrida.` + avisoOmitidas + avisoSensible;
+      } else {
+        descargarArchivoAgregador("registros.json", registros);
+        msg.textContent = `Descargado registros.json con ${registros.length} señal(es). Descarga también reporte.json de esta misma corrida.` + avisoOmitidas + avisoSensible;
+      }
+    }
+    // ---- EXPORT AGREGADOR FIN ----
+    function pintarSesionProbador() {
+      if (tokenProbador) {
+        sesionEstado.textContent = `✅ Sesión: ${usuarioProbador}`;
+        sesionEstado.style.color = "#86efac";
+      } else if (obtenerTokenProbador()) {
+        sesionEstado.textContent = "✅ Sesión de VGA TV en este navegador";
+        sesionEstado.style.color = "#86efac";
+      } else {
+        sesionEstado.textContent = "⚠️ Sin sesión: inicia sesión para probar por Proxy HTTPS";
+        sesionEstado.style.color = "#fcd34d";
+      }
+    }
+
+    async function iniciarSesionProbador() {
+      const usuario = sesionUsuario.value.trim();
+      const password = sesionPassword.value;
+      if (!usuario || !password) {
+        msg.textContent = "Escribe usuario y contraseña del Worker VGA.";
+        return;
+      }
+      msg.textContent = "Iniciando sesión en el Worker VGA...";
+      try {
+        const r = await fetch(`${PROXY_URL_DEFAULT}/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario, password })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok || !d.token) throw new Error(d.mensaje || "No se pudo iniciar sesión.");
+        tokenProbador = d.token;
+        usuarioProbador = d.usuario || usuario;
+        ignorarSesionVga = false;
+        sesionPassword.value = "";
+        msg.textContent = "Sesión iniciada. Vuelve a pulsar Probar.";
+      } catch (e) {
+        msg.textContent = e.message || "Error de conexión con el Worker VGA.";
+      }
+      pintarSesionProbador();
+    }
+
+    pintarSesionProbador();
+
+    // Restaurar último reporte automáticamente al abrir la página
+    cargarEstadoLocal();
+  </script>
+</body>
+</html>
