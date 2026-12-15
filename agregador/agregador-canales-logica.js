@@ -1,4 +1,4 @@
-// VGA · Agregador de canales (página) · lógica · ORDEN #036 · SOLO LABORATORIO
+// VGA · Agregador de canales (página) · lógica · ORDEN #036 · ORDEN DE CONTINUIDAD (A2, A3, A5) · SOLO LABORATORIO
 //
 // Sin dependencias y sin acceso al DOM. Las URLs de origen y la clave viven solo en memoria.
 // Las reglas son las mismas que la CLI de catálogo y el agregador de línea de comandos.
@@ -29,6 +29,10 @@ export function slugNombre(nombre) {
 }
 
 export const puedePublicar = (diagnostico) => diagnostico === 'lista_apta' || diagnostico === 'apta_con_observaciones';
+
+// Publicación de un canal existente (ORDEN DE CONTINUIDAD, A3): visible, oculto o borrador.
+export const PUBLICACIONES = ['publicado', 'oculto', 'borrador'];
+export const PAQUETES_CANAL = ['doble_play', 'doble_plus'];
 
 // Solo el dominio. Nunca la ruta ni la consulta.
 export function hostDe(url) {
@@ -167,6 +171,129 @@ export function crearApi(base, clave, fetchImpl = globalThis.fetch) {
   return {
     exportar: () => llamar('GET', '/admin/catalogo'),
     proponer: (canal) => llamar('POST', '/admin/catalogo/proponer', { canal }),
+    eliminar: (id) => llamar('POST', '/admin/catalogo/eliminar', { id }),
     aplicar: (token) => llamar('POST', '/admin/catalogo/aplicar', { token }),
   };
+}
+
+
+// ---- Administración de canales existentes (ORDEN DE CONTINUIDAD, A2, A3 y A5) ----
+
+// Clave de paquete (formulario) a la lista que guarda el Worker.
+export function paquetesDeClave(clave) {
+  return Object.hasOwn(PAQUETES, clave) ? [...PAQUETES[clave]] : null;
+}
+
+// Clave de formulario a partir de la lista del Worker (para preseleccionar el formulario).
+export function claveDePaquetes(lista) {
+  const orden = Array.isArray(lista) ? [...lista].sort().join('+') : '';
+  if (orden === 'doble_play') return 'doble_play';
+  if (orden === 'doble_plus') return 'doble_plus';
+  if (orden === 'doble_play+doble_plus') return 'ambos';
+  return '';
+}
+
+// Resumen de una fila de la lista del catálogo. Nunca incluye URLs.
+export function resumenCanal(c) {
+  const fuentes = Array.isArray(c.fuentes) ? c.fuentes : [];
+  return {
+    id: c.id,
+    nombre: String(c.nombre ?? c.id),
+    categoria: c.categoria,
+    paquetes: Array.isArray(c.paquetes) ? [...c.paquetes] : [],
+    publicacion: c.publicacion,
+    fuentes: fuentes.length,
+    activas: fuentes.filter((f) => f.estado === 'activa').length,
+  };
+}
+
+// Canal con cambios a partir del registro actual del Worker. Las reglas son las del Worker:
+// publicado exige referencia, fecha y una fuente activa. La referencia y la fecha se ponen solas (A5).
+export function construirCanalEditado(d) {
+  const b = d.base;
+  const errores = [];
+  const nombre = String(d.nombre ?? b.nombre ?? '').trim();
+  if (nombre.length < 1 || nombre.length > 80 || /[\u0000-\u001f\u007f]/.test(nombre)) {
+    errores.push('Nombre: de 1 a 80 caracteres, sin caracteres de control.');
+  }
+  const categoria = d.categoria ?? b.categoria;
+  if (!CATEGORIAS.includes(categoria)) errores.push('Categoría no válida.');
+  const orden = d.orden === '' || d.orden === undefined || d.orden === null ? Number(b.orden ?? 0) : Number(d.orden);
+  if (!Number.isInteger(orden) || orden < 0 || orden > 9999) errores.push('Orden: entero de 0 a 9999.');
+  const paquetes = Array.isArray(d.paquetes) ? [...new Set(d.paquetes)].sort() : [...(b.paquetes || [])].sort();
+  if (paquetes.length === 0 || paquetes.some((p) => !PAQUETES_CANAL.includes(p))) errores.push('Elige un paquete.');
+  const logo = String(d.logo ?? b.logo ?? '').trim();
+  if (logo !== '' && !logoValido(logo)) errores.push('Logo: URL https de 300 caracteres como máximo, o vacío.');
+  const publicacion = d.publicacion ?? b.publicacion;
+  if (!PUBLICACIONES.includes(publicacion)) errores.push('Publicación no válida.');
+  const fuentes = (d.fuentes ?? b.fuentes ?? []).map((f) => ({ url: f.url, rol: f.rol, estado: f.estado }));
+  if (fuentes.length < 1 || fuentes.length > MAX_FUENTES) errores.push(`El canal necesita de 1 a ${MAX_FUENTES} fuentes.`);
+  if (fuentes.filter((f) => f.rol === 'principal').length !== 1) errores.push('Debe quedar una sola fuente principal.');
+  if (publicacion === 'publicado' && !fuentes.some((f) => f.estado === 'activa')) {
+    errores.push('Para publicar, al menos una fuente debe estar activa.');
+  }
+  if (errores.length) return { ok: false, errores };
+  const publicado = publicacion === 'publicado';
+  return {
+    ok: true,
+    canal: {
+      id: b.id,
+      nombre,
+      logo,
+      categoria,
+      orden,
+      paquetes,
+      disponibilidad: b.disponibilidad || 'desconocida',
+      publicacion,
+      referencia_autorizacion: publicado ? (b.referencia_autorizacion || REFERENCIA_LOCAL) : (b.referencia_autorizacion || ''),
+      fecha_validacion: publicado ? (b.fecha_validacion || d.hoy) : (b.fecha_validacion || ''),
+      fuentes,
+    },
+  };
+}
+
+// Oculta un canal publicado: no cambia nada más. Se puede volver a mostrar.
+export function ocultarCanal(base, hoy) {
+  return construirCanalEditado({ base, publicacion: 'oculto', hoy });
+}
+
+// Vuelve a mostrar un canal oculto o en borrador. Pone la referencia y la fecha si faltan.
+export function mostrarCanal(base, hoy) {
+  return construirCanalEditado({ base, publicacion: 'publicado', hoy });
+}
+
+// Quita una fuente alternativa. La principal no se quita: primero se cambia.
+export function quitarFuente(fuentes, url) {
+  const actual = fuentes.find((f) => f.url === url);
+  if (!actual) return { ok: false, errores: ['Esa fuente ya no está en el canal.'] };
+  if (actual.rol === 'principal') return { ok: false, errores: ['La fuente principal no se quita. Primero pon otra como principal.'] };
+  return { ok: true, fuentes: fuentes.filter((f) => f.url !== url) };
+}
+
+// Hace principal una fuente del canal. La principal anterior pasa a alternativa.
+export function hacerPrincipal(fuentes, url) {
+  if (!fuentes.some((f) => f.url === url)) return { ok: false, errores: ['Esa fuente ya no está en el canal.'] };
+  return { ok: true, fuentes: fuentes.map((f) => ({ ...f, rol: f.url === url ? 'principal' : 'alternativa' })) };
+}
+
+// Reemplaza la principal por una señal del probador. La principal anterior queda como alternativa.
+export function cambiarPrincipal(fuentes, señal) {
+  if (!puedePublicar(señal.diagnostico)) return { ok: false, errores: ['Esta señal no es apta; no se usa como principal.'] };
+  if (fuentes.some((f) => f.url === señal.url)) return { ok: false, errores: ['Esa señal ya es una fuente de este canal.'] };
+  if (fuentes.length >= MAX_FUENTES) return { ok: false, errores: [`El canal ya tiene ${MAX_FUENTES} fuentes. Quita una antes de cambiar la principal.`] };
+  const resto = fuentes.map((f) => (f.rol === 'principal' ? { ...f, rol: 'alternativa' } : { ...f }));
+  return { ok: true, fuentes: [{ url: señal.url, rol: 'principal', estado: señal.estadoFuente }, ...resto] };
+}
+
+// Agrega una señal apta como alternativa a la lista de fuentes que se está editando.
+export function agregarAlternativaEditada(fuentes, señal) {
+  if (!puedePublicar(señal.diagnostico)) return { ok: false, errores: ['Esta señal no es apta; no se agrega.'] };
+  if (fuentes.some((f) => f.url === señal.url)) return { ok: false, errores: ['Esa señal ya es una fuente de este canal.'] };
+  if (fuentes.length >= MAX_FUENTES) return { ok: false, errores: [`El canal ya tiene ${MAX_FUENTES} fuentes, el máximo.`] };
+  return { ok: true, fuentes: [...fuentes.map((f) => ({ ...f })), { url: señal.url, rol: 'alternativa', estado: señal.estadoFuente }] };
+}
+
+// Eliminar: solo el identificador. El Worker responde con una propuesta que aplicar confirma.
+export function idValido(id) {
+  return PATRON_ID.test(String(id ?? ''));
 }

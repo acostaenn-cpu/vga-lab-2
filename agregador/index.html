@@ -13,21 +13,25 @@
   .aviso { color: #5a6573; font-size: 13px; margin: 0 0 16px; }
   label { display: block; margin: 8px 0 4px; font-size: 13px; color: #3c4652; }
   input[type=text], input[type=password], input[type=number], select { width: 100%; max-width: 420px; padding: 7px 9px; border: 1px solid #c4ccd6; border-radius: 6px; font: inherit; box-sizing: border-box; }
+  input[readonly] { background: #f0f2f5; }
   button { padding: 8px 14px; border: 0; border-radius: 6px; background: #1f5fbf; color: #fff; font: inherit; cursor: pointer; margin-top: 10px; }
   button:disabled { background: #9aa6b4; cursor: not-allowed; }
   button.secundario { background: #5a6573; }
+  button.peligro { background: #a93226; }
+  button.pequeño { padding: 4px 9px; margin-top: 0; margin-right: 4px; font-size: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6eaf0; vertical-align: top; }
   th { color: #5a6573; font-weight: 600; }
   .etiqueta { font-size: 12px; padding: 2px 7px; border-radius: 10px; background: #e6eaf0; }
   .etiqueta.existe { background: #fff1d6; }
+  .etiqueta.editando { background: #d9ecd9; }
   .aviso-señal { font-size: 13px; background: #f0f5fd; border-radius: 6px; padding: 8px 10px; margin: 10px 0; }
   .aviso-señal.alerta { background: #fff4e5; }
   fieldset { border: 0; padding: 0; margin: 0; }
   #registro { list-style: none; padding: 0; margin: 0; font-size: 13px; font-family: ui-monospace, Menlo, Consolas, monospace; }
   #registro li { padding: 4px 0; border-bottom: 1px solid #eef1f5; }
-  .fila-acciones { margin-top: 0; }
-  .fila-acciones button { margin-right: 6px; }
+  .bloque-fuentes { margin-top: 14px; }
+  .acciones-fila { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -45,7 +49,7 @@
 
 <section>
   <h2>2. Resultados del probador</h2>
-  <p class="aviso">Sube <code>reporte.json</code> y <code>registros.json</code> de una misma corrida. Se leen en tu navegador; no se suben a ningún lado.</p>
+  <p class="aviso">Sube <code>reporte.json</code> y <code>registros.json</code> de una misma corrida. Se leen en tu navegador; no se suben a ningún lado. Las señales con parámetros de acceso también aparecen; su permiso se confirma con la referencia de autorización del canal.</p>
   <label for="archivo-reporte">reporte.json</label>
   <input id="archivo-reporte" type="file" accept=".json,application/json">
   <label for="archivo-registros">registros.json</label>
@@ -59,12 +63,25 @@
   </table>
 </section>
 
-<section id="seccion-alta" hidden>
-  <h2>3. Agregar: <span id="titulo-señal"></span></h2>
+<section id="seccion-catalogo">
+  <h2>3. Catálogo de LAB</h2>
+  <p class="aviso">Editar, ocultar, mostrar y eliminar. Ocultar deja el canal guardado y fuera de VGA TV; mostrar lo vuelve a publicar con la referencia automática. Eliminar borra el canal y sus fuentes.</p>
+  <button id="btn-actualizar" type="button" class="secundario" disabled>Actualizar lista</button>
+  <table id="tabla-catalogo" hidden>
+    <thead>
+      <tr><th>ID</th><th>Nombre</th><th>Categoría</th><th>Paquete</th><th>Publicación</th><th>Fuentes</th><th></th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <p id="catalogo-vacio" class="aviso" hidden>Todavía no hay canales en el catálogo de LAB.</p>
+</section>
+
+<section id="seccion-form" hidden>
+  <h2 id="titulo-form">4. Agregar canal</h2>
   <div id="aviso-señal" class="aviso-señal"></div>
 
   <form id="form-alta">
-    <fieldset id="campos-nuevo">
+    <fieldset id="campos">
       <label for="f-nombre">Nombre</label>
       <input id="f-nombre" type="text" maxlength="80">
       <label for="f-id">ID (no cambia después)</label>
@@ -84,11 +101,23 @@
       <input id="f-logo" type="text" maxlength="300">
       <label for="f-publicacion">Publicación</label>
       <select id="f-publicacion">
-        <option value="borrador">Dejar en borrador</option>
+        <option value="borrador">Dejar en borrador (no visible)</option>
         <option value="publicar">Publicar (referencia AUT-VGA-LOCAL-2026, se pone sola)</option>
+        <option value="ocultar" id="opt-ocultar">Ocultar (guardado, no visible)</option>
       </select>
     </fieldset>
+
+    <div id="bloque-fuentes" class="bloque-fuentes" hidden>
+      <label>Fuentes del canal</label>
+      <table id="tabla-fuentes">
+        <thead><tr><th>Origen</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="aviso">Para agregar una señal, usa «Como alternativa» o «Como principal» en la tabla del probador. Los cambios se aplican al guardar.</p>
+    </div>
+
     <button id="btn-proponer" type="submit">Proponer</button>
+    <button id="btn-cancelar-edicion" type="button" class="secundario" hidden>Cancelar edición</button>
   </form>
 </section>
 
@@ -102,13 +131,14 @@
 
   const $ = (id) => document.getElementById(id);
   const BASE = document.querySelector('meta[name="vga-base"]').content;
-  const hoy = new Date().toISOString().slice(0, 10);
+  // Fecha local (AAAA-MM-DD). toISOString daría la fecha UTC: después de las 18:00 en México sería el día siguiente.
+  const hoy = (() => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })();
 
   let api = null;          // cliente del Worker; la clave vive solo aquí, en memoria
-  let catalogo = [];       // canales del catálogo (con URLs; nunca se muestran)
+  let catalogo = [];       // registros del catálogo (con URLs; nunca se muestran)
   let señales = [];        // señales del probador (con URLs; nunca se muestran)
-  let seleccion = null;    // señal elegida
-  let propuesta = null;    // { id, token, urls } mientras esperamos la confirmación
+  let seleccion = null;    // señal elegida para un canal nuevo
+  let edicion = null;      // canal existente en edición: { id, base, fuentes }
 
   // ---- Utilidades de pantalla (solo textContent, nunca HTML) ----
   function mostrar(texto) {
@@ -117,12 +147,34 @@
     $('registro').prepend(li);
   }
   function estadoConexion(texto) { $('estado-conexion').textContent = texto; }
+  // Oculta cualquier URL conocida de los canales y de las señales cargadas, además de la forma general.
+  function ocultarTodo(texto) {
+    const urls = [];
+    for (const c of catalogo) for (const f of (c.fuentes || [])) urls.push(f.url);
+    for (const s of señales) urls.push(s.url);
+    return L.ocultar(texto, urls);
+  }
   function secretosDe(señal) {
     const urls = [señal.url];
     for (const c of catalogo) if (c.id === señal.id) for (const f of (c.fuentes || [])) urls.push(f.url);
     return urls;
   }
   function limpiar(texto, señal) { return L.ocultar(texto, señal ? secretosDe(señal) : []); }
+  function boton(texto, clase, alClic, deshabilitado = false) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `pequeño ${clase}`.trim();
+    b.textContent = texto;
+    b.disabled = deshabilitado;
+    b.addEventListener('click', alClic);
+    return b;
+  }
+  function celda(contenido) {
+    const td = document.createElement('td');
+    if (contenido instanceof Node) td.appendChild(contenido);
+    else td.textContent = String(contenido ?? '');
+    return td;
+  }
 
   // ---- Llenar las listas ----
   for (const c of L.CATEGORIAS) {
@@ -140,17 +192,30 @@
     const r = await cliente.exportar();
     if (!r.ok) {
       api = null;
+      $('btn-actualizar').disabled = true;
       estadoConexion(`No conectó: ${r.codigo}. Revisa la clave.`);
       mostrar(`Conexión rechazada: ${r.codigo}`);
       return;
     }
     api = cliente;
+    $('btn-actualizar').disabled = false;
     catalogo = Array.isArray(r.datos.canales) ? r.datos.canales : [];
     estadoConexion(`Conectado. ${catalogo.length} canales en el catálogo de LAB.`);
     mostrar(`Conectado: ${catalogo.length} canales en el catálogo.`);
+    renderCatalogo();
     renderSeñales();
-    if (seleccion) elegir(seleccion);
+    renderFuentesEdicion();
   });
+
+  async function refrescarCatalogo() {
+    if (!api) return;
+    const r = await api.exportar();
+    if (!r.ok) { mostrar(`No se pudo actualizar la lista: ${r.codigo}`); return; }
+    catalogo = Array.isArray(r.datos.canales) ? r.datos.canales : [];
+    renderCatalogo();
+    renderSeñales();
+  }
+  $('btn-actualizar').addEventListener('click', refrescarCatalogo);
 
   // ---- 2. Probador ----
   async function cargarProbador() {
@@ -162,7 +227,7 @@
       const registros = JSON.parse(await fg.text());
       señales = L.leerProbador(reporte, registros);
       seleccion = null;
-      $('seccion-alta').hidden = true;
+      if (!edicion) $('seccion-form').hidden = true;
       $('estado-probador').textContent = `${señales.length} señales cargadas.`;
       mostrar(`Probador: ${señales.length} señales cargadas.`);
       renderSeñales();
@@ -181,43 +246,124 @@
     for (const s of señales) {
       const tr = document.createElement('tr');
       const existe = catalogo.some((c) => c.id === s.id);
-      const celdas = [
-        String(s.numero),
-        s.nombre,
-        s.host,
-        s.diagnostico,
-        s.disponibilidad,
-        L.LECTURAS[s.diagnostico] || 'revisar en el reporte',
-      ];
-      for (const texto of celdas) {
-        const td = document.createElement('td');
-        td.textContent = texto;
-        tr.appendChild(td);
-      }
+      tr.appendChild(celda(String(s.numero)));
+      tr.appendChild(celda(s.nombre));
+      tr.appendChild(celda(s.host));
+      tr.appendChild(celda(s.diagnostico));
+      tr.appendChild(celda(s.disponibilidad));
+      tr.appendChild(celda(L.LECTURAS[s.diagnostico] || 'revisar en el reporte'));
       const acc = document.createElement('td');
-      if (existe) {
-        const et = document.createElement('span');
-        et.className = 'etiqueta existe';
-        et.textContent = 'ya en catálogo';
-        acc.appendChild(et);
+      if (edicion) {
+        acc.appendChild(boton('Como alternativa', 'secundario', () => agregarEnEdicion(s, 'alternativa'), !api));
+        acc.appendChild(boton('Como principal', '', () => agregarEnEdicion(s, 'principal'), !api));
+      } else {
+        if (existe) {
+          const et = document.createElement('span');
+          et.className = 'etiqueta existe';
+          et.textContent = 'ya en catálogo';
+          acc.appendChild(et);
+        }
+        acc.appendChild(boton(existe ? 'Agregar alternativa' : 'Elegir', '', () => elegir(s), !api));
       }
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = existe ? 'Agregar alternativa' : 'Elegir';
-      b.disabled = !api;
-      b.addEventListener('click', () => elegir(s));
-      acc.appendChild(b);
       tr.appendChild(acc);
       cuerpo.appendChild(tr);
     }
   }
 
-  // ---- 3. Formulario ----
+  // ---- 3. Catálogo ----
+  function renderCatalogo() {
+    const tabla = $('tabla-catalogo');
+    const cuerpo = tabla.querySelector('tbody');
+    cuerpo.replaceChildren();
+    tabla.hidden = catalogo.length === 0;
+    $('catalogo-vacio').hidden = catalogo.length !== 0 || !api;
+    for (const c of catalogo) {
+      const r = L.resumenCanal(c);
+      const tr = document.createElement('tr');
+      tr.appendChild(celda(r.id));
+      tr.appendChild(celda(r.nombre));
+      tr.appendChild(celda(r.categoria));
+      tr.appendChild(celda(L.claveDePaquetes(r.paquetes)));
+      const pub = document.createElement('span');
+      pub.textContent = r.publicacion;
+      if (edicion && edicion.id === c.id) {
+        const ed = document.createElement('span');
+        ed.className = 'etiqueta editando';
+        ed.textContent = 'editando';
+        pub.appendChild(document.createTextNode(' '));
+        pub.appendChild(ed);
+      }
+      tr.appendChild(celda(pub));
+      tr.appendChild(celda(`${r.fuentes} (activas: ${r.activas})`));
+      const acc = document.createElement('td');
+      acc.className = 'acciones-fila';
+      acc.appendChild(boton('Editar', 'secundario', () => entrarEdicion(c.id), !api));
+      if (r.publicacion === 'publicado') {
+        acc.appendChild(boton('Ocultar', 'secundario', () => accionPublicacion(c, 'oculto'), !api));
+      } else {
+        acc.appendChild(boton('Mostrar', '', () => accionPublicacion(c, 'publicado'), !api));
+      }
+      acc.appendChild(boton('Eliminar', 'peligro', () => eliminarCanal(c), !api));
+      tr.appendChild(acc);
+      cuerpo.appendChild(tr);
+    }
+  }
+
+  // Propone y aplica en un solo paso (A5): sin confirmaciones adicionales.
+  async function proponerYAplicar(canal, etiqueta) {
+    const p = await api.proponer(canal);
+    if (!p.ok) {
+      mostrar(`No se propuso (${etiqueta}): ${p.codigo} · ${ocultarTodo(p.mensaje)}`);
+      for (const e of p.errores) mostrar(`  - ${ocultarTodo(e)}`);
+      return null;
+    }
+    const a = await api.aplicar(p.datos.token);
+    if (!a.ok) {
+      mostrar(`No se aplicó (${etiqueta}): ${a.codigo} · ${ocultarTodo(a.mensaje)}`);
+      for (const e of a.errores) mostrar(`  - ${ocultarTodo(e)}`);
+      return null;
+    }
+    const cambios = (p.datos.cambios || []).join(', ');
+    mostrar(`APLICADO: ${a.datos.id} · ${a.datos.accion} · publicación: ${a.datos.publicacion ?? 'eliminado'} · fuentes: ${a.datos.fuentes} · cambios: ${cambios}`);
+    return a.datos;
+  }
+
+  async function accionPublicacion(c, destino) {
+    const r = destino === 'oculto' ? L.ocultarCanal(c, hoy) : L.mostrarCanal(c, hoy);
+    if (!r.ok) { for (const e of r.errores) mostrar(`No se cambió ${c.id}: ${ocultarTodo(e)}`); return; }
+    await proponerYAplicar(r.canal, `${destino === 'oculto' ? 'ocultar' : 'mostrar'} ${c.id}`);
+    if (edicion && edicion.id === c.id) entrarEdicion(c.id);
+    await refrescarCatalogo();
+  }
+
+  async function eliminarCanal(c) {
+    const ok = window.confirm(`¿Eliminar ${c.id} del catálogo de LAB? Se borran el canal y sus fuentes. Desde esta página no se puede deshacer.`);
+    if (!ok) { mostrar(`Cancelado: ${c.id} no se eliminó.`); return; }
+    const p = await api.eliminar(c.id);
+    if (!p.ok) { mostrar(`No se eliminó: ${p.codigo} · ${ocultarTodo(p.mensaje)}`); return; }
+    const a = await api.aplicar(p.datos.token);
+    if (!a.ok) { mostrar(`No se eliminó: ${a.codigo} · ${ocultarTodo(a.mensaje)}`); return; }
+    mostrar(`ELIMINADO: ${c.id}`);
+    if (edicion && edicion.id === c.id) salirEdicion();
+    await refrescarCatalogo();
+  }
+
+  // ---- 4. Formulario: canal nuevo (alta) o canal existente (edición) ----
+  function configurarModo(modo) {
+    const alta = modo === 'alta';
+    $('opt-ocultar').disabled = alta;
+    $('btn-cancelar-edicion').hidden = alta;
+    $('f-id').readOnly = !alta;
+    $('bloque-fuentes').hidden = alta;
+    $('titulo-form').textContent = alta ? '4. Agregar canal' : `4. Editar canal ${edicion ? edicion.id : ''}`;
+  }
+
   function elegir(s) {
     seleccion = s;
-    propuesta = null;
-    $('seccion-alta').hidden = false;
-    $('titulo-señal').textContent = s.nombre;
+    edicion = null;
+    configurarModo('alta');
+    $('seccion-form').hidden = false;
+    $('campos').hidden = false;
     $('f-nombre').value = s.nombre;
     $('f-id').value = s.id;
     $('f-orden').value = '0';
@@ -230,13 +376,16 @@
     aviso.className = puede ? 'aviso-señal' : 'aviso-señal alerta';
     aviso.textContent = `${s.nombre} · ${s.diagnostico} · ${L.LECTURAS[s.diagnostico] || 'revisar en el reporte'}`
       + (s.ambiguo ? ' · el nombre se repite en el probador' : '');
+    $('btn-proponer').textContent = 'Proponer';
     actualizarModo();
+    renderCatalogo();
+    renderSeñales();
   }
 
   function actualizarModo() {
-    if (!seleccion) return;
+    if (!seleccion || edicion) return;
     const existente = catalogo.find((c) => c.id === $('f-id').value.trim());
-    const bloque = $('campos-nuevo');
+    const bloque = $('campos');
     const boton = $('btn-proponer');
     if (existente) {
       bloque.hidden = true;
@@ -250,11 +399,107 @@
     }
   }
   $('f-id').addEventListener('input', actualizarModo);
-  $('f-publicacion').addEventListener('change', actualizarModo);
+  $('f-publicacion').addEventListener('change', () => { if (!edicion) actualizarModo(); });
+
+  function entrarEdicion(id) {
+    const c = catalogo.find((x) => x.id === id);
+    if (!c) { mostrar(`No encontré ${id} en el catálogo.`); return; }
+    seleccion = null;
+    edicion = { id, base: c, fuentes: (c.fuentes || []).map((f) => ({ url: f.url, rol: f.rol, estado: f.estado })) };
+    configurarModo('edicion');
+    $('seccion-form').hidden = false;
+    $('campos').hidden = false;
+    $('f-nombre').value = c.nombre;
+    $('f-id').value = c.id;
+    $('f-categoria').value = c.categoria;
+    $('f-orden').value = String(c.orden ?? 0);
+    $('f-paquete').value = L.claveDePaquetes(c.paquetes);
+    $('f-logo').value = c.logo || '';
+    $('f-publicacion').value = c.publicacion === 'publicado' ? 'publicar' : (c.publicacion === 'oculto' ? 'ocultar' : 'borrador');
+    $('f-publicacion').options[1].disabled = false;
+    $('aviso-señal').className = 'aviso-señal';
+    $('aviso-señal').textContent = 'Editas un canal existente. Las señales del probador se agregan como alternativa o como principal; nada cambia hasta guardar.';
+    $('btn-proponer').textContent = 'Guardar cambios';
+    renderFuentesEdicion();
+    renderCatalogo();
+    renderSeñales();
+  }
+
+  function salirEdicion() {
+    edicion = null;
+    configurarModo('alta');
+    $('btn-proponer').textContent = 'Proponer';
+    $('seccion-form').hidden = !seleccion;
+    if (!seleccion) $('campos').hidden = true;
+    $('aviso-señal').textContent = '';
+    renderFuentesEdicion();
+    renderCatalogo();
+    renderSeñales();
+  }
+  $('btn-cancelar-edicion').addEventListener('click', () => { mostrar('Edición cancelada; no se guardó nada.'); salirEdicion(); });
+
+  function renderFuentesEdicion() {
+    const cuerpo = $('tabla-fuentes').querySelector('tbody');
+    cuerpo.replaceChildren();
+    if (!edicion) return;
+    for (const f of edicion.fuentes) {
+      const tr = document.createElement('tr');
+      tr.appendChild(celda('[URL oculta]'));
+      tr.appendChild(celda(f.rol));
+      tr.appendChild(celda(f.estado));
+      const acc = document.createElement('td');
+      if (f.rol !== 'principal') {
+        acc.appendChild(boton('Hacer principal', '', () => cambiarFuenteEnEdicion(L.hacerPrincipal(edicion.fuentes, f.url))));
+        acc.appendChild(boton('Quitar', 'secundario', () => cambiarFuenteEnEdicion(L.quitarFuente(edicion.fuentes, f.url))));
+      }
+      tr.appendChild(acc);
+      cuerpo.appendChild(tr);
+    }
+  }
+
+  function cambiarFuenteEnEdicion(r) {
+    if (!r.ok) { for (const e of r.errores) mostrar(`No se cambió: ${ocultarTodo(e)}`); return; }
+    edicion.fuentes = r.fuentes;
+    renderFuentesEdicion();
+    mostrar('Fuentes cambiadas en el formulario; guarda para aplicar.');
+  }
+
+  function agregarEnEdicion(s, modo) {
+    const r = modo === 'principal'
+      ? L.cambiarPrincipal(edicion.fuentes, s)
+      : L.agregarAlternativaEditada(edicion.fuentes, s);
+    if (!r.ok) { for (const e of r.errores) mostrar(`No se agregó ${limpiar(s.nombre, s)}: ${limpiar(e, s)}`); return; }
+    edicion.fuentes = r.fuentes;
+    renderFuentesEdicion();
+    mostrar(`Señal agregada como ${modo} en el formulario; guarda para aplicar.`);
+  }
 
   $('form-alta').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if (!api) { mostrar('Conecta primero.'); return; }
+
+    if (edicion) {
+      const r = L.construirCanalEditado({
+        base: edicion.base,
+        nombre: $('f-nombre').value,
+        categoria: $('f-categoria').value,
+        orden: $('f-orden').value,
+        paquetes: L.paquetesDeClave($('f-paquete').value) ?? [],
+        logo: $('f-logo').value,
+        publicacion: { publicar: 'publicado', ocultar: 'oculto', borrador: 'borrador' }[$('f-publicacion').value],
+        fuentes: edicion.fuentes,
+        hoy,
+      });
+      if (!r.ok) { for (const e of r.errores) mostrar(`No se guardó: ${ocultarTodo(e)}`); return; }
+      const id = edicion.id;
+      const aplicado = await proponerYAplicar(r.canal, `editar ${id}`);
+      await refrescarCatalogo();
+      if (aplicado) {
+        if (catalogo.some((c) => c.id === id)) entrarEdicion(id); else salirEdicion();
+      }
+      return;
+    }
+
     if (!seleccion) return;
     const existente = catalogo.find((c) => c.id === $('f-id').value.trim());
     let r;
@@ -272,33 +517,17 @@
         publicar: $('f-publicacion').value === 'publicar',
         hoy,
       });
-      if (r.ok) r = { ok: true, canal: r.canal };
     }
     if (!r.ok) {
       for (const e of r.errores) mostrar(`No se propuso: ${limpiar(e, seleccion)}`);
       return;
     }
-    const p = await api.proponer(r.canal);
-    if (!p.ok) {
-      mostrar(`No se propuso: ${p.codigo} · ${limpiar(p.mensaje, seleccion)}`);
-      for (const e of p.errores) mostrar(`  - ${limpiar(e, seleccion)}`);
-      return;
-    }
-    // Un solo paso: si el Worker validó la propuesta, se aplica enseguida.
-    const a = await api.aplicar(p.datos.token);
-    if (!a.ok) {
-      mostrar(`No se aplicó: ${a.codigo} · ${limpiar(a.mensaje, seleccion)}`);
-      return;
-    }
-    mostrar(`APLICADO: ${a.datos.id} · ${a.datos.accion} · publicación: ${a.datos.publicacion} · fuentes: ${a.datos.fuentes}`);
-    const c = await api.exportar();
-    if (c.ok) {
-      catalogo = c.datos.canales;
-      renderSeñales();
+    const aplicado = await proponerYAplicar(r.canal, existente ? `alternativa ${existente.id}` : `alta ${r.canal.id}`);
+    if (aplicado) {
+      await refrescarCatalogo();
       if (seleccion) actualizarModo();
     }
   });
-
 </script>
 </body>
 </html>
