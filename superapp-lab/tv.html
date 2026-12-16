@@ -1523,9 +1523,6 @@
   <div id="cargaInicial" class="carga-inicial oculto" role="status" aria-live="polite">
     <div class="carga-caja">
       <div class="carga-logo" role="img" aria-label="VGA Fibra"></div>
-      <div style="display:inline-block;margin-bottom:12px;padding:6px 14px;border-radius:999px;background:linear-gradient(90deg,rgba(0,245,212,0.16),rgba(0,210,255,0.18));border:1px solid rgba(0,245,212,0.45);color:#00f5d4;font-size:0.85rem;font-weight:800;letter-spacing:0.5px;">
-        🧬 Evolución Doble Play de VGA
-      </div>
       <div class="carga-spinner" aria-hidden="true"></div>
       <p class="carga-titulo" style="font-size:1.2rem; font-weight:800; background:linear-gradient(90deg, var(--cyan), var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:4px;">Tu conexión nos mueve</p>
       <p id="cargaDetalle" class="carga-detalle">Sincronizando canales y programación...</p>
@@ -4076,7 +4073,6 @@
 
     async function iniciarPanel() {
       mostrarCargaInicial("Preparando tu panel...");
-      iniciarPromosCarga();
       cargasEnCurso++;
       arranqueEnCurso = true;
       try {
