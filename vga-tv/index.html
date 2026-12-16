@@ -2468,18 +2468,8 @@
       return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
     }
     const OCULTOS_CAIDOS_NORMALIZADOS = new Set(OCULTOS_CAIDOS_LAB2.map(normalizarNombreOculto));
-    // b13 (LAB 2): de "Canal 5" se oculta solo la señal 2. La señal del servidor 45.5.118.152 (a03i) se queda.
-    const SENAL_CANAL5_QUE_SE_QUEDA = "45.5.118.152:8000/play/a03i";
-    function esSenalCanal5Oculta(canal) {
-      const nombre = normalizarNombreOculto(canal && canal.nombre);
-      if (!/^canal 5( |\(|$)/.test(nombre)) return false;
-      let url = "";
-      try { url = decodeURIComponent(canal.url || ""); } catch { url = String(canal.url || ""); }
-      return !url.includes(SENAL_CANAL5_QUE_SE_QUEDA);
-    }
     function esCanalBloqueado(canal) {
       if (canal && OCULTOS_CAIDOS_NORMALIZADOS.has(normalizarNombreOculto(canal.nombre))) return true;
-      if (esSenalCanal5Oculta(canal)) return true;
       const texto = `${canal && canal.nombre ? canal.nombre : ""} ${canal && canal.url ? canal.url : ""}`;
       return BLOQUEADOS_PATRONES.some((rx) => rx.test(texto));
     }
