@@ -2456,7 +2456,20 @@
       /hbo\s*2/i
     ];
 
+    // b12 (LAB 2): canales caídos ocultos en el portal y en la SuperApp, por nombre exacto.
+    // No se borra nada del catálogo. Para volver a mostrar uno, quítalo de esta lista.
+    const OCULTOS_CAIDOS_LAB2 = [
+      "Milenio Televisión", "Cops en Español", "Coops en Español", "TeleFórmula", "ADN 40",
+      "Azteca -1 Hora", "Azteca Internacional", "Azteca Deportes Network", "MVS TV",
+      "Sony Cine", "Sony Acción", "Sony Éxitos", "Sony One Comedy", "HBO", "bitMe",
+      "Teleritmo", "Teleritmo MX", "Multimedios", "Multimedios CDMX", "Nick Jr."
+    ];
+    function normalizarNombreOculto(texto) {
+      return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    }
+    const OCULTOS_CAIDOS_NORMALIZADOS = new Set(OCULTOS_CAIDOS_LAB2.map(normalizarNombreOculto));
     function esCanalBloqueado(canal) {
+      if (canal && OCULTOS_CAIDOS_NORMALIZADOS.has(normalizarNombreOculto(canal.nombre))) return true;
       const texto = `${canal && canal.nombre ? canal.nombre : ""} ${canal && canal.url ? canal.url : ""}`;
       return BLOQUEADOS_PATRONES.some((rx) => rx.test(texto));
     }
