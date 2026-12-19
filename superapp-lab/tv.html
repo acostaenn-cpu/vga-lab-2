@@ -4086,14 +4086,10 @@
         refrescarUrlsConToken();
         await cargarNuevosAgregados();
         iniciarCortinaAuto();
-        // La guía se descarga en paralelo con la Principal y el tope de espera cuenta desde el arranque.
-        const guia = esperarGuiaConTope(asegurarEpgCargada().catch(() => false), TOPE_ESPERA_GUIA_MS);
+        // La guía no bloquea la pantalla de carga: se descarga en paralelo y la cartelera la usa al abrirse.
+        asegurarEpgCargada().catch(() => false);
         await cargarSeccion("recomendados");
         arranqueEnCurso = false;
-        if (!epgStore.loaded) actualizarProgresoCarga(90, "Sincronizando guía de programas...");
-        const resultado = await guia;
-        // Solo llega a 100% si la guía quedó lista. Si falla o se agota el tope, se libera sin llegar a 100%.
-        if (resultado === "ok") actualizarProgresoCarga(100, "Listo para disfrutar.");
       } finally {
         arranqueEnCurso = false;
         detenerPromosCarga();
