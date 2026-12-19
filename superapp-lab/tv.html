@@ -1888,9 +1888,12 @@
     // Hosts https que no aceptan peticiones desde el Worker: el navegador los pide directo.
     // Solo https: un stream http desde esta página https lo bloquea el navegador (contenido mixto).
     const HOSTS_DIRECTOS = ["channel01-onlymex.akamaized.net"];
+    // Canales del catálogo que van directo: la dirección llega solo en /catalogo a sesiones válidas.
+    const URLS_DIRECTAS_CATALOGO = new Set();
 
     // URL final para el reproductor: pasa por el Worker, salvo los hosts directos.
     function urlParaReproducir(url) {
+      if (URLS_DIRECTAS_CATALOGO.has(url)) return url;
       const original = urlOriginal(url);
       let directa = false;
       try {
@@ -3985,11 +3988,13 @@
         const r = await fetch(`${PROXY_URL}/catalogo`, { headers: { Authorization: `Bearer ${token}` } });
         const datos = await r.json();
         if (!r.ok || !datos || datos.ok !== true || !Array.isArray(datos.canales)) return;
+        URLS_DIRECTAS_CATALOGO.clear();
+        datos.canales.forEach((c) => { if (c.urlDirecta) URLS_DIRECTAS_CATALOGO.add(c.urlDirecta); });
         CANALES_NUEVOS = datos.canales.map((c) => ({
           nombre: c.nombre,
           logo: c.logo || "",
           categoria: "Nuevos agregados",
-          url: `${PROXY_URL}/?canal=${encodeURIComponent(c.id)}`,
+          url: c.urlDirecta || `${PROXY_URL}/?canal=${encodeURIComponent(c.id)}`,
           // A4: candado según el paquete contratado (lo calcula el Worker; sin URLs de origen).
           bloqueadoServidor: c.locked === true,
         }));
