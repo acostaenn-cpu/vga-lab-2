@@ -6,8 +6,8 @@
   <!-- Corrección mínima ORDEN #015 (12/12/2026): el proxy HTTPS envía la sesión del Worker VGA (?token=);
        un 401 del Worker se separa del proveedor; un JSON de error no se toma como ruta; los reportes ocultan tokens. -->
   <title>VGA TV · Probador Automático Multi-Región M3U8</title>
-  <!-- Versión fija de hls.js para evitar rupturas por cambios en @latest -->
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
+  <!-- LAB 2: misma versión de hls.js que la SuperApp y el Index (@latest), para que el Probador pruebe con el mismo reproductor que usan los clientes. Para volver a fijar, usar una versión concreta igual a la de la SuperApp. -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
