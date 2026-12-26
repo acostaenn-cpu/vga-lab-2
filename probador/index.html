@@ -723,20 +723,9 @@
     // Sesión del Worker VGA para el proxy (mecanismo existente). El token vive solo en memoria;
     // si no hay, se usa la sesión que VGA TV guarda en este mismo origen (misma clave que el panel).
     const CLAVE_SESION_VGA_TV = "vga_tv_auth_token_v1";
-    let tokenProbador = "";
     let usuarioProbador = "";
     let ignorarSesionVga = false;
 
-    function obtenerTokenProbador() {
-      if (tokenProbador) return tokenProbador;
-      if (ignorarSesionVga) return "";
-      try {
-        const d = JSON.parse(localStorage.getItem(CLAVE_SESION_VGA_TV) || "null");
-        return d && typeof d.token === "string" ? d.token : "";
-      } catch (_) {
-        return "";
-      }
-    }
 
     // Oculta tokens, firmas y credenciales en cualquier texto que se muestre o se copie.
     // Cubre URL dentro de URL (codificadas en porcentaje), Base64 que contiene una URL o un token,
@@ -754,6 +743,10 @@
     function redactar(s) {
       let t = String(s || "");
       const tokenActual = obtenerTokenProbador();
+      for (const sesion of tokensProbadorPorBase.values()) {
+        const tk = sesion.token;
+        if (tk && tk.length >= 8) t = t.split(tk).join("***").split(encodeURIComponent(tk)).join("***");
+      }
       for (let i = 0; i < 4; i++) {
         const antes = t;
         t = t.replace(/((?:^|[?&#;\s"'(])(?:token|access_token|s|sig|firma|apikey|password|clave)=)[^&\s"'<>]*/gi, "$1***");
@@ -838,22 +831,7 @@
       return basesWorkerConocidas().some((b) => s.startsWith(`${b}/?url=`));
     }
 
-    // URL ya firmada por el Worker: se usa tal cual. Solo se añade el token de sesión si falta.
-    function asegurarTokenWorker(u) {
-      if (!u.startsWith(`${PROXY_URL_DEFAULT}/?url=`) || /[?&]token=/.test(u)) return u;
-      const token = obtenerTokenProbador();
-      return token ? `${u}&token=${encodeURIComponent(token)}` : u;
-    }
 
-    function conProxy(u, proxyOverride = null) {
-      // Una URL ya procesada por el Worker no se vuelve a envolver (la doble envoltura da FUENTE_NO_PERMITIDA).
-      if (esUrlDeWorker(u)) return asegurarTokenWorker(u);
-      const base = (proxyOverride || proxyEfectivo()).replace(/\/+$/, "");
-      // El token de sesión solo se envía al Worker de VGA, nunca a un proxy de otra región.
-      const token = base === PROXY_URL_DEFAULT ? obtenerTokenProbador() : "";
-      const extra = token ? `&token=${encodeURIComponent(token)}` : "";
-      return `${base}/?url=${encodeURIComponent(u)}${extra}`;
-    }
 
     // URL que se pide al navegador: envuelta por el Worker, firmada tal cual, o directa al origen.
     function urlFinal(u, usarProxy, proxyOverride = null) {
@@ -1296,6 +1274,84 @@
       return "CORS";
     }
     // ==== NÚCLEO V6 FIN ====
+
+    // Sesión del Worker por entorno (incidencia LAB 2, 26/12/2026).
+    // Antes, el login y la adjunción del token estaban fijos al Worker de producción (PROXY_URL_DEFAULT).
+    // Ahora cada token viaja solo al Worker que lo emitió: el de LAB 2 no se envía a producción ni al revés.
+    const tokensProbadorPorBase = new Map();
+
+    function normalizarBase(b) {
+      return String(b || "").trim().replace(/\/+$/, "");
+    }
+
+    function hostDeBase(b) {
+      try { return new URL(b).host; } catch (_) { return "URL no válida"; }
+    }
+
+    // Base del Worker de una URL ya envuelta ("<base>/?url=..."). Cadena vacía si no lo es.
+    function baseDeUrlWorker(u) {
+      const s = String(u || "");
+      const i = s.indexOf("/?url=");
+      return i > 0 ? s.slice(0, i) : "";
+    }
+
+    // Token para un Worker concreto. El respaldo de la sesión de VGA TV solo aplica al Worker de producción.
+    function obtenerTokenProbador(base = PROXY_URL_DEFAULT) {
+      const b = normalizarBase(base);
+      if (tokensProbadorPorBase.has(b)) return tokensProbadorPorBase.get(b).token;
+      if (b !== PROXY_URL_DEFAULT || ignorarSesionVga) return "";
+      try {
+        const d = JSON.parse(localStorage.getItem(CLAVE_SESION_VGA_TV) || "null");
+        return d && typeof d.token === "string" ? d.token : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    // Tras un SESION_INVALIDA del Worker se olvida el token de ESE Worker.
+    // El respaldo de VGA TV se desactiva solo si el Worker que falló es el de producción.
+    function olvidarTokenDeUrl(u) {
+      const base = normalizarBase(baseDeUrlWorker(u));
+      if (!base) return;
+      tokensProbadorPorBase.delete(base);
+      if (base === PROXY_URL_DEFAULT) ignorarSesionVga = true;
+    }
+
+    // URL ya firmada por un Worker: solo recibe el token de ese mismo Worker.
+    function asegurarTokenWorker(u) {
+      const base = baseDeUrlWorker(u);
+      if (!base || /[?&]token=/.test(u)) return u;
+      const token = obtenerTokenProbador(base);
+      return token ? `${u}&token=${encodeURIComponent(token)}` : u;
+    }
+
+    function conProxy(u, proxyOverride = null) {
+      // Una URL ya procesada por el Worker no se vuelve a envolver (la doble envoltura da FUENTE_NO_PERMITIDA).
+      if (esUrlDeWorker(u)) return asegurarTokenWorker(u);
+      const base = (proxyOverride || proxyEfectivo()).replace(/\/+$/, "");
+      // El token solo se envía al Worker que lo emitió: nunca a otro Worker ni a otra región.
+      const token = obtenerTokenProbador(base);
+      const extra = token ? `&token=${encodeURIComponent(token)}` : "";
+      return `${base}/?url=${encodeURIComponent(u)}${extra}`;
+    }
+
+    // Muestra el Worker que recibirá el login y las pruebas, y si es el configurado o el por defecto.
+    function pintarSesionProbador() {
+      const base = proxyEfectivo();
+      const host = hostDeBase(base);
+      const origen = proxyActual() ? "configurado" : "por defecto: producción";
+      const sesionDeBase = tokensProbadorPorBase.get(normalizarBase(base));
+      if (sesionDeBase) {
+        sesionEstado.textContent = `✅ Sesión: ${sesionDeBase.usuario} · Worker ${host} (${origen})`;
+        sesionEstado.style.color = "#86efac";
+      } else if (obtenerTokenProbador(base)) {
+        sesionEstado.textContent = `✅ Sesión de VGA TV en este navegador · Worker ${host} (${origen})`;
+        sesionEstado.style.color = "#86efac";
+      } else {
+        sesionEstado.textContent = `⚠️ Sin sesión en ${host} (${origen}): inicia sesión para probar por Proxy HTTPS`;
+        sesionEstado.style.color = "#fcd34d";
+      }
+    }
 
     // ---- Escaneo masivo v6: solo sondeo de manifiesto. VIVO nunca sale de aquí; lo da la validación de reproducción.
     let escaneoPausado = false;
@@ -2060,8 +2116,7 @@
           estadoFinal = "FUENTE_NO_PERMITIDA";
           errorFinal = DETALLE_SESION_WORKER;
           claseFinal = "warn";
-          ignorarSesionVga = true;
-          tokenProbador = "";
+          olvidarTokenDeUrl(finalUrl);
           pintarSesionProbador();
         } else if (codigoWorker) {
           errorFinal = `HTTP ${res.status} (${codigoWorker}): ${explicarCodigoWorker(codigoWorker)}${infoWorker.mensaje ? ". Worker: " + infoWorker.mensaje : ""}.`;
@@ -3323,18 +3378,6 @@
     const sesionUsuario = document.getElementById("sesionUsuario");
     const sesionPassword = document.getElementById("sesionPassword");
 
-    function pintarSesionProbador() {
-      if (tokenProbador) {
-        sesionEstado.textContent = `✅ Sesión: ${usuarioProbador}`;
-        sesionEstado.style.color = "#86efac";
-      } else if (obtenerTokenProbador()) {
-        sesionEstado.textContent = "✅ Sesión de VGA TV en este navegador";
-        sesionEstado.style.color = "#86efac";
-      } else {
-        sesionEstado.textContent = "⚠️ Sin sesión: inicia sesión para probar por Proxy HTTPS";
-        sesionEstado.style.color = "#fcd34d";
-      }
-    }
 
     async function iniciarSesionProbador() {
       const usuario = sesionUsuario.value.trim();
@@ -3343,20 +3386,25 @@
         msg.textContent = "Escribe usuario y contraseña del Worker VGA.";
         return;
       }
-      msg.textContent = "Iniciando sesión en el Worker VGA...";
+      const base = normalizarBase(proxyEfectivo());
+      if (!base.startsWith("https://")) {
+        msg.textContent = "La URL del Worker debe empezar por https://. No se envió ninguna contraseña.";
+        return;
+      }
+      msg.textContent = `Iniciando sesión en ${hostDeBase(base)}...`;
       try {
-        const r = await fetch(`${PROXY_URL_DEFAULT}/login`, {
+        const r = await fetch(`${base}/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ usuario, password })
         });
         const d = await r.json();
         if (!r.ok || !d.ok || !d.token) throw new Error(d.mensaje || "No se pudo iniciar sesión.");
-        tokenProbador = d.token;
+        tokensProbadorPorBase.set(base, { token: d.token, usuario: d.usuario || usuario });
         usuarioProbador = d.usuario || usuario;
         ignorarSesionVga = false;
         sesionPassword.value = "";
-        msg.textContent = "Sesión iniciada. Vuelve a pulsar Probar.";
+        msg.textContent = `Sesión iniciada en ${hostDeBase(base)}. Vuelve a pulsar Probar.`;
       } catch (e) {
         msg.textContent = e.message || "Error de conexión con el Worker VGA.";
       }
