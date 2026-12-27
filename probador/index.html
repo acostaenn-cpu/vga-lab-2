@@ -440,7 +440,15 @@
       color: #93c5fd;
       font-size: 0.82rem;
     }
-  </style>
+      /* Validación manual (directriz de Dirección, 26/12/2026) */
+    .leyenda-manual { display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #2e1065; color: #ddd6fe; border: 1px solid #7c3aed; vertical-align: middle; }
+    .leyenda-manual[hidden] { display: none; }
+    .manual-tag { color: #c4b5fd; font-size: 0.78rem; }
+    .canal-celda { position: relative; display: flex; min-width: 0; }
+    .canal-celda > .item-canal { flex: 1; min-width: 0; }
+    .canal-sel { position: absolute; top: 6px; right: 6px; z-index: 2; background: #0f172a; border-radius: 4px; padding: 2px 3px; line-height: 0; cursor: pointer; }
+    .canal-sel input { margin: 0; cursor: pointer; }
+</style>
 </head>
 <body>
   <div class="wrap">
@@ -455,6 +463,8 @@
       <input id="sesionUsuario" type="text" autocomplete="username" placeholder="Usuario VGA" style="flex:0 1 170px;padding:7px 10px;font-size:0.84rem;" />
       <input id="sesionPassword" type="password" autocomplete="current-password" placeholder="Contraseña" style="flex:0 1 170px;padding:7px 10px;font-size:0.84rem;" />
       <button type="button" class="btn-mini primario" onclick="iniciarSesionProbador()">Iniciar sesión</button>
+      <input id="tokenPruebaInput" type="password" autocomplete="off" placeholder="Token de prueba (administración)" style="flex:0 1 200px;padding:7px 10px;font-size:0.84rem;" />
+      <button type="button" class="btn-mini" onclick="usarTokenPrueba()">Usar token de prueba</button>
     </div>
 
     <!-- Selector de Región + Proxy CORS configurable -->
@@ -480,6 +490,57 @@
       <button type="button" class="primario" onclick="probarManual(true)">Probar (Proxy HTTPS)</button>
       <button type="button" onclick="probarManual(false)">Probar (Directo)</button>
     </div>
+
+    <!-- Diagnóstico manual (directriz de Dirección, 26/12/2026): el automático es orientativo y se conserva -->
+    <section class="diag-card" aria-label="Diagnóstico manual de la señal">
+      <div class="diag-head">
+        <div class="diag-title"><span>Diagnóstico manual</span> <span id="manualLeyenda" class="leyenda-manual" hidden>Validado manualmente</span></div>
+      </div>
+      <p style="font-size:0.82rem;color:#93c5fd;margin:6px 0;">El diagnóstico automático es orientativo y se conserva como referencia. La decisión final sobre la publicación es del administrador.</p>
+      <div class="fila" style="align-items:center;">
+        <span style="font-size:0.84rem;">Automático: <strong id="manualAutomatico">—</strong></span>
+        <span style="font-size:0.84rem;">Manual: <strong id="manualActual">Sin validación manual</strong></span>
+      </div>
+      <div class="fila" style="align-items:center;flex-wrap:wrap;">
+        <label for="manualDiagSel" style="font-size:0.84rem;">Diagnóstico:</label>
+        <select id="manualDiagSel">
+          <option value="">— Sin validación manual —</option>
+          <option value="lista_apta">Apta</option>
+          <option value="apta_con_observaciones">Apta con observaciones</option>
+          <option value="no_apta_reproduccion">No apta: reproducción</option>
+          <option value="no_apta_origen">No apta: origen</option>
+          <option value="no_apta_restriccion_acceso">No apta: restricción de acceso</option>
+          <option value="no_concluyente">No concluyente</option>
+        </select>
+        <label for="manualDestinoSel" style="font-size:0.84rem;">Funciona en:</label>
+        <select id="manualDestinoSel">
+          <option value="">Sin indicar</option>
+          <option value="superapp">SuperApp</option>
+          <option value="tvbox">TV BOX</option>
+          <option value="ambos">SuperApp y TV BOX</option>
+        </select>
+        <button type="button" class="primario" onclick="guardarValidacionManualPanel()">Guardar validación</button>
+        <button type="button" onclick="quitarValidacionManualPanel()">Quitar validación manual</button>
+      </div>
+      <p id="manualMsg" class="aviso" style="font-size:0.82rem;color:#fbbf24;margin:6px 0 0;"></p>
+    </section>
+
+    <!-- Exportar para el agregador de canales -->
+    <section class="diag-card" aria-label="Exportar para el agregador de canales">
+      <div class="diag-head">
+        <div class="diag-title"><span>Exportar para el agregador</span></div>
+      </div>
+      <p style="font-size:0.82rem;color:#93c5fd;margin:6px 0;">Descarga los dos archivos de la misma corrida y súbelos en la página del agregador.</p>
+      <div class="fila">
+        <input id="exportNombre" type="text" maxlength="80" placeholder="Nombre de la señal de 1 canal (para la prueba manual)" />
+      </div>
+      <div class="fila">
+        <button type="button" class="primario" onclick="exportarParaAgregador('reporte')">Descargar reporte.json</button>
+        <button type="button" class="primario" onclick="exportarParaAgregador('registros')">Descargar registros.json</button>
+      </div>
+      <p id="exportMsg" class="aviso" style="font-size:0.82rem;color:#fbbf24;margin:6px 0 0;">Aún no hay archivos descargados.</p>
+      <p style="font-size:0.78rem;color:#f87171;margin:6px 0 0;">registros.json contiene la URL completa de cada señal. No lo compartas ni lo subas a ningún sitio público. Las URLs con parámetros de acceso (token, firma, etc.) se exportan completas, para que el administrador pueda agregar la señal. Trata este archivo como sensible y bórralo después de usarlo.</p>
+    </section>
 
     <!-- Reproductor -->
     <video id="video" controls autoplay playsinline aria-label="Reproductor de diagnóstico HLS"></video>
@@ -587,6 +648,32 @@
           <div id="progressBar" class="progress-bar"></div>
         </div>
 
+        <!-- Validación manual en masa desde los resultados de la lista (directriz de Dirección, 26/12/2026) -->
+        <div class="fila" id="barraManual" style="align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0;">
+          <span style="font-size:0.82rem;color:#c4b5fd;">Validación manual:</span>
+          <button type="button" class="btn-mini" onclick="seleccionarFiltradasManual()">Seleccionar filtradas</button>
+          <button type="button" class="btn-mini" onclick="limpiarSeleccionManual()">Limpiar selección</button>
+          <span id="manualSeleccion" style="font-size:0.82rem;color:#fcd34d;">0 seleccionadas</span>
+          <select id="manualMasivoDiag">
+            <option value="">— Diagnóstico —</option>
+            <option value="lista_apta">Apta</option>
+            <option value="apta_con_observaciones">Apta con observaciones</option>
+            <option value="no_apta_reproduccion">No apta: reproducción</option>
+            <option value="no_apta_origen">No apta: origen</option>
+            <option value="no_apta_restriccion_acceso">No apta: restricción de acceso</option>
+            <option value="no_concluyente">No concluyente</option>
+          </select>
+          <select id="manualMasivoDestino">
+            <option value="">Funciona en: sin indicar</option>
+            <option value="superapp">SuperApp</option>
+            <option value="tvbox">TV BOX</option>
+            <option value="ambos">SuperApp y TV BOX</option>
+          </select>
+          <button type="button" class="primario btn-mini" onclick="aplicarValidacionManualMasiva()">Aplicar a seleccionadas</button>
+          <button type="button" class="btn-mini" onclick="quitarValidacionManualMasiva()">Quitar a seleccionadas</button>
+          <span class="leyenda-manual">Validado manualmente</span>
+          <span id="manualMasivoMsg" style="font-size:0.8rem;color:#fbbf24;"></span>
+        </div>
         <div class="scan-stats">
           <button type="button" class="btn-mini activo" data-filtro="TODOS" onclick="setFiltroEstado('TODOS', this)">Todos (<span id="cntTodos">0</span>)</button>
           <button type="button" class="btn-mini" data-filtro="VIVO" onclick="setFiltroEstado('VIVO', this)">Vivos (<span id="cntVivos">0</span>)</button>
@@ -1336,6 +1423,34 @@
     }
 
     // Muestra el Worker que recibirá el login y las pruebas, y si es el configurado o el por defecto.
+    // ORDEN #014: token administrativo de prueba. Solo sirve para analizar URLs (?url=) y vence a las 2 h.
+    // Se guarda en memoria, por Worker, igual que el token de sesión. No se escribe en almacenamiento ni se muestra.
+    const tokenPruebaInput = document.getElementById("tokenPruebaInput");
+    function vencimientoTokenPrueba(token) {
+      try {
+        const payload = String(token).split(".")[0];
+        const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+        const datos = JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "=")));
+        if (datos && datos.p === "prueba" && typeof datos.exp === "number") return datos.exp;
+      } catch (_) {}
+      return 0;
+    }
+    function usarTokenPrueba() {
+      const token = tokenPruebaInput.value.trim();
+      tokenPruebaInput.value = "";
+      const base = normalizarBase(proxyEfectivo());
+      const vence = vencimientoTokenPrueba(token);
+      if (!vence || vence <= Date.now()) {
+        sesionEstado.textContent = "⚠️ El token de prueba no es válido o ya venció.";
+        sesionEstado.style.color = "#fca5a5";
+        return;
+      }
+      const hora = new Date(vence).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+      tokensProbadorPorBase.set(base, { token, usuario: `Prueba administrativa, vence ${hora}`, prueba: true });
+      ignorarSesionVga = false;
+      pintarSesionProbador();
+    }
+
     function pintarSesionProbador() {
       const base = proxyEfectivo();
       const host = hostDeBase(base);
@@ -1700,10 +1815,15 @@
         ? `<div style="color:#64748b;font-size:0.7rem;">Duplicado de canal ${c.duplicadoDe}</div>`
         : "";
 
+      const manualV = c.validacionManual || null;
+      const leyendaManual = manualV ? ' <span class="leyenda-manual">Validado manualmente</span>' : "";
+      const metaManual = manualV
+        ? `<div class="manual-tag">Manual: ${escapeHtml(etiquetaDiagManual(manualV.diagnostico))} · ${escapeHtml(etiquetaDestinoManual(manualV.destino))} · automático: ${escapeHtml(c.estado)}</div>`
+        : "";
       return `
         <div class="item-top">
           <small class="grp">${escapeHtml(c.grupo)}</small>
-          <span class="badge ${claseBadge}">${textoBadge}</span>
+          <span class="badge ${claseBadge}">${textoBadge}</span>${leyendaManual}
         </div>
         <div class="item-nombre">${escapeHtml(c.nombre)}</div>
         ${accionTxt}
@@ -1715,6 +1835,7 @@
           ${metaNota}
           ${metaDetalle}
           ${duplicado}
+          ${metaManual}
         </div>
       `;
     }
@@ -1743,12 +1864,181 @@
         btn.innerHTML = htmlTarjeta(c);
         const preferirProxy = (c.estado === "CORS" || Boolean(c.proxyGanador)) ? true : usarProxyEnLista;
         btn.onclick = () => cargar(c.url, preferirProxy, c.nombre, c.proxyGanador || null, c.regionGanadora || null);
-        listaGrid.appendChild(btn);
+        const celda = document.createElement("div");
+        celda.className = "canal-celda";
+        const marca = document.createElement("label");
+        marca.className = "canal-sel";
+        marca.title = "Seleccionar para validación manual";
+        const casilla = document.createElement("input");
+        casilla.type = "checkbox";
+        casilla.checked = seleccionManual.has(c.id);
+        casilla.onchange = () => alternarSeleccionManual(c.id, casilla.checked);
+        marca.appendChild(casilla);
+        celda.appendChild(marca);
+        celda.appendChild(btn);
+        listaGrid.appendChild(celda);
       });
 
       pintarPaginacionLista(filtrados.length, totalPaginas);
     }
 
+
+    // ---- VALIDACIÓN MANUAL (directriz de Dirección, 26/12/2026) ----
+    // El diagnóstico automático es orientativo: no se modifica. La validación manual se guarda aparte,
+    // en canal.validacionManual (o en diagState.validacionManual si la señal no está en la lista).
+    const DIAGNOSTICOS_MANUALES = [
+      ["lista_apta", "Apta"],
+      ["apta_con_observaciones", "Apta con observaciones"],
+      ["no_apta_reproduccion", "No apta: reproducción"],
+      ["no_apta_origen", "No apta: origen"],
+      ["no_apta_restriccion_acceso", "No apta: restricción de acceso"],
+      ["no_concluyente", "No concluyente"]
+    ];
+    const DESTINOS_MANUALES = [
+      ["", "Sin indicar"],
+      ["superapp", "SuperApp"],
+      ["tvbox", "TV BOX"],
+      ["ambos", "SuperApp y TV BOX"]
+    ];
+    const seleccionManual = new Set();
+
+    function etiquetaDiagManual(valor) {
+      const par = DIAGNOSTICOS_MANUALES.find((d) => d[0] === valor);
+      return par ? par[1] : "—";
+    }
+
+    function etiquetaDestinoManual(valor) {
+      const par = DESTINOS_MANUALES.find((d) => d[0] === (valor || ""));
+      return par ? par[1] : "Sin indicar";
+    }
+
+    // Validación que aplica a una URL: la de la lista si la señal está en ella; si no, la de la prueba manual de esta sesión.
+    function validacionDeUrlManual(url) {
+      if (!url) return null;
+      const enLista = canalesLista.find((c) => c.url === url);
+      if (enLista) return enLista.validacionManual || null;
+      return diagState.urlOriginal === url ? (diagState.validacionManual || null) : null;
+    }
+
+    // Fija (o quita, con null) la validación manual en todas las tarjetas con esa URL, o en la prueba manual.
+    function fijarValidacionUrlManual(url, valor) {
+      const enLista = canalesLista.filter((c) => c.url === url);
+      if (enLista.length) {
+        for (const c of enLista) {
+          c.validacionManual = valor ? { ...valor } : null;
+          marcarSucio(c.id);
+          renderizarTarjetaUnica(c);
+        }
+      } else {
+        diagState.validacionManual = valor ? { ...valor } : null;
+      }
+    }
+
+    function leerPanelManual() {
+      return {
+        diagnostico: document.getElementById("manualDiagSel").value,
+        destino: document.getElementById("manualDestinoSel").value
+      };
+    }
+
+    function pintarValidacionManualPanel() {
+      const aut = document.getElementById("manualAutomatico");
+      if (!aut) return;
+      aut.textContent = diagState.estado || "—";
+      const v = validacionDeUrlManual(diagState.urlOriginal);
+      document.getElementById("manualActual").textContent = v
+        ? `${etiquetaDiagManual(v.diagnostico)} · ${etiquetaDestinoManual(v.destino)}`
+        : "Sin validación manual";
+      document.getElementById("manualLeyenda").hidden = !v;
+      document.getElementById("manualDiagSel").value = v ? v.diagnostico : "";
+      document.getElementById("manualDestinoSel").value = v ? (v.destino || "") : "";
+    }
+
+    function guardarValidacionManualPanel() {
+      const msg = document.getElementById("manualMsg");
+      const url = diagState.urlOriginal;
+      if (!url) { msg.textContent = "Primero prueba o carga una señal."; return; }
+      const { diagnostico, destino } = leerPanelManual();
+      if (!diagnostico) { msg.textContent = "Elige un diagnóstico manual. Para volver al automático, usa «Quitar validación manual»."; return; }
+      fijarValidacionUrlManual(url, { diagnostico, destino, fecha: fechaHoraExacta() });
+      msg.textContent = `Validado manualmente como «${etiquetaDiagManual(diagnostico)}» · ${etiquetaDestinoManual(destino)}. El diagnóstico automático se conserva: ${diagState.estado}.`;
+      pintarValidacionManualPanel();
+    }
+
+    function quitarValidacionManualPanel() {
+      const msg = document.getElementById("manualMsg");
+      const url = diagState.urlOriginal;
+      if (!url) { msg.textContent = "Primero prueba o carga una señal."; return; }
+      fijarValidacionUrlManual(url, null);
+      msg.textContent = `Validación manual quitada. Vuelve a regir el diagnóstico automático: ${diagState.estado}.`;
+      pintarValidacionManualPanel();
+    }
+
+    // Selección de señales de la lista para validar en masa.
+    function alternarSeleccionManual(id, marcado) {
+      if (marcado) seleccionManual.add(id); else seleccionManual.delete(id);
+      pintarSeleccionManual();
+    }
+
+    function pintarSeleccionManual() {
+      const txt = document.getElementById("manualSeleccion");
+      if (txt) txt.textContent = `${seleccionManual.size} seleccionadas`;
+    }
+
+    function seleccionarFiltradasManual() {
+      for (const c of filtrarCanales()) seleccionManual.add(c.id);
+      pintarSeleccionManual();
+      renderizarLista();
+    }
+
+    function limpiarSeleccionManual() {
+      seleccionManual.clear();
+      pintarSeleccionManual();
+      renderizarLista();
+    }
+
+    function aplicarMasivoManual(valor, textoOk) {
+      const msg = document.getElementById("manualMasivoMsg");
+      if (!seleccionManual.size) { msg.textContent = "No hay señales seleccionadas."; return; }
+      let n = 0;
+      for (const c of canalesLista) {
+        if (!seleccionManual.has(c.id)) continue;
+        c.validacionManual = valor ? { ...valor } : null;
+        marcarSucio(c.id);
+        n++;
+      }
+      renderizarLista();
+      pintarValidacionManualPanel();
+      msg.textContent = `${textoOk} ${n} señal(es).`;
+    }
+
+    function aplicarValidacionManualMasiva() {
+      const { diagnostico, destino } = {
+        diagnostico: document.getElementById("manualMasivoDiag").value,
+        destino: document.getElementById("manualMasivoDestino").value
+      };
+      if (!diagnostico) { document.getElementById("manualMasivoMsg").textContent = "Elige un diagnóstico manual."; return; }
+      aplicarMasivoManual({ diagnostico, destino, fecha: fechaHoraExacta() },
+        `Validado manualmente como «${etiquetaDiagManual(diagnostico)}» · ${etiquetaDestinoManual(destino)} en`);
+    }
+
+    function quitarValidacionManualMasiva() {
+      aplicarMasivoManual(null, "Validación manual quitada en");
+    }
+
+    // Al recargar una lista, las validaciones manuales de las mismas URL se conservan. La selección se reinicia.
+    function conservarValidacionesManuales(previos, nuevos) {
+      const porUrl = new Map();
+      for (const c of previos || []) {
+        if (c.validacionManual && c.url && !porUrl.has(c.url)) porUrl.set(c.url, c.validacionManual);
+      }
+      for (const c of nuevos || []) {
+        const v = porUrl.get(c.url);
+        if (v) c.validacionManual = { ...v };
+      }
+      seleccionManual.clear();
+      pintarSeleccionManual();
+    }
 
     // ---- Exportación v6: M3U solo de VIVO validados y autorizados, sin tokens ni firmas; diagnóstico sin query strings.
     function nombreFechaArchivo() {
@@ -1834,6 +2124,170 @@
       descargarArchivo(`vga-tv-diagnostico-${nombreFechaArchivo()}.json`, JSON.stringify(salida, null, 2), "application/json");
       msg.textContent = `Diagnóstico exportado: ${filas.length} canales, sin query strings.`;
     }
+
+        // ---- EXPORT AGREGADOR INICIO ----
+        // Exporta reporte.json y registros.json en el formato que lee el agregador de canales.
+        // Solo lectura de los resultados que ya tiene el probador. No cambia diagnósticos ni peticiones.
+        const AGREGADOR_MAPA = {
+          VIVO: "apta_con_observaciones",
+          CODEC: "no_apta_reproduccion",
+          MANIFEST_ERR: "no_apta_reproduccion",
+          DRM: "no_apta_reproduccion",
+          AUTH: "no_apta_restriccion_acceso",
+          GONE: "no_apta_origen",
+          SERVER: "no_apta_origen",
+          RATE: "no_apta_origen"
+        };
+        const AGREGADOR_NO_EXPORTA = ["IDLE", "PROBANDO", "PENDIENTE", "SESION_INVALIDA"];
+        // ORDEN DE CONTINUIDAD (A6): las URLs con parámetros de acceso se exportan completas.
+        // Ya no se omiten: si el probador reproduce la señal, el agregador la puede seleccionar.
+
+        function diagnosticoAgregador(estado) {
+          return AGREGADOR_MAPA[estado] || "no_concluyente";
+        }
+
+        function disponibilidadAgregador(diagnostico) {
+          if (diagnostico === "lista_apta") return "ok";
+          if (diagnostico === "apta_con_observaciones") return "degradada";
+          return "caida";
+        }
+
+        // Igual que slugNombre del agregador y del probador de la CLI.
+        function slugAgregador(nombre) {
+          const base = String(nombre || "")
+            .normalize("NFD").replace(/[̀-ͯ]/g, "")
+            .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+            .slice(0, 40).replace(/-+$/g, "");
+          return base.length >= 3 ? base : `canal-${base || "sin-nombre"}`.slice(0, 40);
+        }
+
+        // Nombres repetidos: el agregador une cada señal con su resultado por el nombre (su slug).
+        // Si un nombre se repite, el segundo y los siguientes llevan " (2)", " (3)"… para que cada fila conserve su diagnóstico.
+        function nombresUnicosAgregador(senales) {
+          const usados = new Set();
+          const renombradas = [];
+          const unicas = senales.map((s) => {
+            const slug = slugAgregador(s.nombre);
+            if (!usados.has(slug)) {
+              usados.add(slug);
+              return s;
+            }
+            let nuevo = null;
+            for (let n = 2; nuevo === null; n++) {
+              const completo = `${s.nombre} (${n})`;
+              const slugCompleto = slugAgregador(completo);
+              if (!usados.has(slugCompleto)) {
+                nuevo = completo;
+              } else if (slugCompleto === slug) {
+                // El sufijo queda fuera de los 40 caracteres del slug: se acorta el nombre hasta que quepa.
+                for (let k = s.nombre.length - 1; k >= 1 && nuevo === null; k--) {
+                  const candidato = `${s.nombre.slice(0, k).trimEnd()} (${n})`;
+                  if (!usados.has(slugAgregador(candidato))) nuevo = candidato;
+                }
+              }
+            }
+            usados.add(slugAgregador(nuevo));
+            renombradas.push({ original: s.nombre, nuevo });
+            return { ...s, nombre: nuevo };
+          });
+          return { senales: unicas, renombradas };
+        }
+
+        // Recibe los resultados del probador y devuelve los dos archivos y la lista de omitidos.
+        function construirExportAgregador(canales, manual, nombreManual, hoy) {
+          const candidatas = [];
+          const omitidas = [];
+          for (const c of canales || []) {
+            if (c && c.url) candidatas.push({ nombre: String(c.nombre || "Canal sin nombre").trim(), url: c.url, estado: c.estado, origen: "lista", validacion: c.validacionManual || null });
+          }
+          if (manual && manual.urlOriginal) {
+            if (!nombreManual) omitidas.push("prueba de 1 canal (falta escribir su nombre)");
+            else candidatas.push({ nombre: nombreManual, url: manual.urlOriginal, estado: manual.estado, origen: "manual", validacion: validacionDeUrlManual(manual.urlOriginal) });
+          }
+          const senales = [];
+          for (const s of candidatas) {
+            // Una validación manual cuenta como resultado aunque el automático no exista todavía (IDLE, PROBANDO…).
+            if (AGREGADOR_NO_EXPORTA.includes(s.estado) && !s.validacion) continue;
+            senales.push(s);
+          }
+          const { senales: unicas, renombradas } = nombresUnicosAgregador(senales);
+          const reporte = {
+            version: "probador-web-lab2-v1",
+            fecha: hoy,
+            resumen: {},
+            fuentes: unicas.map((s) => {
+              const automatico = diagnosticoAgregador(s.estado);
+              const diagnostico = s.validacion ? s.validacion.diagnostico : automatico;
+              return {
+                nombre: s.nombre,
+                diagnostico,
+                diagnostico_automatico: automatico,
+                estado_web: s.estado,
+                origen: s.origen,
+                validacion: s.validacion ? "manual" : "automatica",
+                destino: s.validacion ? (s.validacion.destino || null) : null
+              };
+            })
+          };
+          for (const f of reporte.fuentes) reporte.resumen[f.diagnostico] = (reporte.resumen[f.diagnostico] || 0) + 1;
+          const registros = unicas.map((s) => {
+            const automatico = diagnosticoAgregador(s.estado);
+            const diagnostico = s.validacion ? s.validacion.diagnostico : automatico;
+            const activa = diagnostico === "lista_apta" || diagnostico === "apta_con_observaciones";
+            return {
+              id: slugAgregador(s.nombre),
+              nombre: s.nombre.slice(0, 80),
+              logo: "",
+              categoria: "general",
+              orden: 0,
+              paquetes: [],
+              disponibilidad: disponibilidadAgregador(diagnostico),
+              publicacion: "borrador",
+              referencia_autorizacion: "",
+              fecha_validacion: hoy,
+              fuentes: [{ url: s.url, rol: "principal", estado: activa ? "activa" : "caida" }],
+              diagnostico_automatico: automatico,
+              validacion_manual: s.validacion ? { diagnostico: s.validacion.diagnostico, destino: s.validacion.destino || null, fecha: s.validacion.fecha || null } : null
+            };
+          });
+          return { reporte, registros, omitidas, renombradas };
+        }
+
+        function descargarArchivoAgregador(nombreArchivo, datos) {
+          const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const enlace = document.createElement("a");
+          enlace.href = url;
+          enlace.download = nombreArchivo;
+          document.body.appendChild(enlace);
+          enlace.click();
+          enlace.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }
+
+        function exportarParaAgregador(cual) {
+          const msg = document.getElementById("exportMsg");
+          const nombreManual = (document.getElementById("exportNombre").value || "").trim();
+          const hoy = new Date().toISOString().slice(0, 10);
+          const { reporte, registros, omitidas, renombradas } = construirExportAgregador(canalesLista, diagState, nombreManual, hoy);
+          const avisoOmitidas = omitidas.length ? ` Omitido: ${omitidas.join("; ")}.` : "";
+          const manuales = reporte.fuentes.filter((f) => f.validacion === "manual").length;
+          const avisoManual = manuales ? ` Validadas manualmente: ${manuales} señal(es); su diagnóstico manual va en el archivo.` : "";
+          const avisoRenombradas = renombradas.length ? ` Nombre repetido: ${renombradas.map((r) => `"${r.original}" → "${r.nuevo}"`).join("; ")}. Revisa el nombre antes de agregar la señal.` : "";
+          const avisoSensible = registros.some((r) => r.fuentes[0].url.includes("?")) ? " El archivo incluye URLs con parámetros de acceso: trátalo como sensible." : "";
+          if (registros.length === 0) {
+            msg.textContent = "No hay señales con resultado para exportar. Prueba un canal o escanea una lista." + avisoOmitidas;
+            return;
+          }
+          if (cual === "reporte") {
+            descargarArchivoAgregador("reporte.json", reporte);
+            msg.textContent = `Descargado reporte.json con ${registros.length} señal(es). Descarga también registros.json de esta misma corrida.` + avisoOmitidas + avisoRenombradas + avisoManual + avisoSensible;
+          } else {
+            descargarArchivoAgregador("registros.json", registros);
+            msg.textContent = `Descargado registros.json con ${registros.length} señal(es). Descarga también reporte.json de esta misma corrida.` + avisoOmitidas + avisoRenombradas + avisoManual + avisoSensible;
+          }
+        }
+        // ---- EXPORT AGREGADOR FIN ----
 
     const IDB_NOMBRE_V6 = "vga_tv_probador_v6";
     const CLAVE_CONFIG_V6 = "vga_tv_probador_v6_config";
@@ -2093,7 +2547,10 @@
         const lectura = await leerInicioCuerpo(res, LIMITE_LECTURA_MANIFIESTO_BYTES);
         clearTimeout(timer);
 
-        const det = detectarFormato(lectura.bytes, ct);
+        // ORDEN #016: en un error de prueba el Worker entrega text/plain y el tipo real del origen viaja en X-Origen-Tipo.
+        // Sin ese encabezado se usa el Content-Type normal, como antes.
+        const ctDeteccion = res.headers.get("x-origen-tipo") || ct;
+        const det = detectarFormato(lectura.bytes, ctDeteccion);
         const texto = det.texto || "";
         const infoWorker = usarProxy && res.status >= 400 ? leerErrorWorker(texto) : null;
         const codigoWorker = infoWorker ? infoWorker.codigo : "";
@@ -2287,6 +2744,7 @@
         dError.textContent = textoError;
         dError.className = "diag-val" + (claseError ? " " + claseError : "");
       }
+      pintarValidacionManualPanel();
     }
 
     async function intentarOtrasRegiones(urlOriginal, proxyFallido, timeoutMs = 8000, onLog = null) {
@@ -3158,7 +3616,9 @@
         diagLista.lineas = conteo.lineas;
         diagLista.extinf = conteo.extinf;
         diagLista.urls = conteo.urls;
+        const previosManuales = canalesLista;
         canalesLista = parsearM3U(texto);
+        conservarValidacionesManuales(previosManuales, canalesLista);
         marcarDuplicados(canalesLista);
         diagLista.canales = canalesLista.length;
 
