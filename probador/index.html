@@ -868,6 +868,7 @@
       error: "—",
       codec: "",
       fragsOk: 0,
+      fragsRecibidos: 0,
       logs: [],
       manifiestoPreview: ""
     };
@@ -1098,7 +1099,7 @@
     // ==== NÚCLEO V6 INICIO (funciones puras: sin DOM ni red; probadas en pruebas/prueba-nucleo-v6.mjs) ====
     const LIMITE_LECTURA_BYTES = 65536;
     const ESTADOS_V6_OK = ["VIVO", "MANIFIESTO", "MPEG_TS", "MP4"];
-    const ESTADOS_CONTEO_V6 = ["VIVO", "MANIFIESTO", "MP4", "MPEG_TS", "SOLO_AUDIO", "SOLO_VIDEO", "INESTABLE", "CORS", "AUTH", "RATE", "WAF", "GONE", "SERVER", "CODEC", "MEDIA", "MANIFEST_ERR", "DRM", "PROXY_DOWN", "TIMEOUT", "FUENTE_NO_PERMITIDA", "FORMATO_NO_SOPORTADO", "NO_CONCLUYENTE"];
+    const ESTADOS_CONTEO_V6 = ["VIVO", "MANIFIESTO", "MP4", "MPEG_TS", "SOLO_AUDIO", "SOLO_VIDEO", "INESTABLE", "CORS", "AUTH", "RATE", "WAF", "GONE", "SERVER", "CODEC", "MEDIA", "MANIFEST_ERR", "DRM", "PROXY_DOWN", "TIMEOUT", "FUENTE_NO_PERMITIDA", "FORMATO_NO_SOPORTADO", "NO_CONCLUYENTE", "SEGMENTO_SIN_CONTENIDO", "REPRODUCTOR"];
     // Estados que ya no se pueden reproducir con el motor HLS del probador: se detiene HLS.js.
     const DEFINITIVOS_V6 = ["DRM", "AUTH", "GONE", "WAF", "MANIFEST_ERR", "PROXY_DOWN", "FUENTE_NO_PERMITIDA", "FORMATO_NO_SOPORTADO", "MP4", "MPEG_TS", "NO_CONCLUYENTE", "RATE"];
     // Códigos del Worker VGA que son restricción interna: nunca piden cambiar de región ni borrar el canal.
@@ -1128,6 +1129,8 @@
       FUENTE_NO_PERMITIDA: "🔒 Restricción interna del Worker: revisar la autorización de la fuente. No es geobloqueo; no cambiar de región por esto ni borrar el canal.",
       FORMATO_NO_SOPORTADO: "🧩 Formato no soportado por el reproductor: revisar formato o tipo de contenido.",
       MEDIA: "🎞️ Error de segmento, contenedor o reproductor: revisar segmento, contenedor y reproductor; no es prueba de códec.",
+      SEGMENTO_SIN_CONTENIDO: "⚪ El origen entregó segmentos sin contenido útil en ese momento. No descarta la señal: repetir y comparar con VLC o el portal.",
+      REPRODUCTOR: "🟡 Segmento multimedia válido que el reproductor HLS no procesó: error de reproducción o compatibilidad. No descarta la señal: confirmar en VLC o en el portal.",
       CODEC: "🎛️ Incompatibilidad de códec comprobada en este navegador: revisar el perfil de códec.",
       RATE: "⏸️ Límite de peticiones: suspender temporalmente el origen y bajar la concurrencia.",
       WAF: "🛡️ Evidencia de protección web: revisar región, referer o UA antes de confirmar.",
@@ -1196,6 +1199,21 @@
         return { formato: "JSON", evidencia: "cuerpo JSON", texto };
       }
       return { formato: "DESCONOCIDO", evidencia: `sin firma reconocida (${ct || "sin Content-Type"})`, texto };
+    }
+
+    // ORDEN #035 · diagnóstico de segmentos: recepción no es reproducción.
+    // UTIL: 1 KB o más con firma multimedia. SIN_CONTENIDO: menos de 1 KB o vacío. NO_MULTIMEDIA: HTML, JSON, HLS o DASH.
+    // El umbral de 1 KB es orientativo: un segmento pequeño no prueba que la señal sea inválida.
+    // NO_RECONOCIDO: 1 KB o más sin firma conocida (no descarta la señal).
+    const MIN_BYTES_SEGMENTO_UTIL = 1024; // orientativo, no criterio de invalidez
+    function clasificarSegmento(bytesCuerpo, muestra) {
+      const tam = Number(bytesCuerpo) || 0;
+      if (tam === 0) return { categoria: "VACIO", formato: "VACIO", bytes: 0 };
+      const formato = muestra ? detectarFormato(muestra, "").formato : "DESCONOCIDO";
+      if (["HTML", "JSON", "HLS", "DASH"].includes(formato)) return { categoria: "NO_MULTIMEDIA", formato, bytes: tam };
+      if (tam < MIN_BYTES_SEGMENTO_UTIL) return { categoria: "SIN_CONTENIDO", formato, bytes: tam };
+      if (["MPEG_TS", "FMP4", "MP4"].includes(formato)) return { categoria: "UTIL", formato, bytes: tam };
+      return { categoria: "NO_RECONOCIDO", formato, bytes: tam };
     }
 
     // Clasificación de la respuesta HTTP. WAF solo con evidencia; códigos del Worker como restricción interna.
@@ -2767,7 +2785,7 @@
       dHttp.textContent = `${diagState.modo || "—"} · ${diagState.http} · ${diagState.latencia}${subEstado ? ` · ${diagState.estado} · ${subEstado}` : ""}`;
       dHora.textContent = diagState.fechaHora || "—";
       dManifiesto.textContent = diagState.manifiestoInfo || "—";
-      dStream.textContent = `${diagState.contentType} · ${diagState.streamInfo}${diagState.fragsOk ? ` · Frags OK: ${diagState.fragsOk}` : ""}`;
+      dStream.textContent = `${diagState.contentType} · ${diagState.streamInfo}${diagState.fragsRecibidos ? ` · Segmentos útiles: ${diagState.fragsOk} de ${diagState.fragsRecibidos}` : ""}`;
       dCodec.textContent = diagState.codec || "—";
       dHacia.textContent = redactar(diagState.hacia || "—");
       dRegion.textContent = textoRegionDiag();
@@ -2808,6 +2826,7 @@
         error: "Analizando conexión y manifiesto...",
         codec: "",
         fragsOk: 0,
+        fragsRecibidos: 0,
         logs: [],
         manifiestoPreview: "",
         errorFatal: false,
@@ -2897,7 +2916,8 @@
         observacionIniciada = true;
         iniciarObservacion(idActual);
       };
-      const fragmentosVistos = new Map(); // URL de segmento -> formato de su primera firma
+      const fragmentosVistos = new Map(); // URL de segmento -> clasificación de su primera respuesta
+      let ultimaCategoria = null; // clasificación del último segmento recibido
 
       if (window.Hls && Hls.isSupported()) {
         hls = new Hls({ enableWorker: true });
@@ -2950,17 +2970,25 @@
 
         hls.on(Hls.Events.FRAG_LOADED, (_e, data) => {
           if (idActual !== pruebaId) return;
-          diagState.fragsOk++;
+          diagState.fragsRecibidos = (diagState.fragsRecibidos || 0) + 1;
           const payload = data && data.payload;
           const urlFrag = data && data.frag && data.frag.url ? data.frag.url : "";
-          if (payload && urlFrag) {
-            const muestra = new Uint8Array(payload, 0, Math.min(payload.byteLength, 4096));
-            fragmentosVistos.set(urlFrag, detectarFormato(muestra, "").formato);
+          const clas = payload
+            ? clasificarSegmento(payload.byteLength, new Uint8Array(payload, 0, Math.min(payload.byteLength, 4096)))
+            : clasificarSegmento(0, null);
+          ultimaCategoria = clas;
+          if (urlFrag) {
+            fragmentosVistos.set(urlFrag, clas);
             if (fragmentosVistos.size > 30) fragmentosVistos.delete(fragmentosVistos.keys().next().value);
           }
-          if (diagState.fragsOk === 1) {
-            addLog(`HLS.js: Primer fragmento recibido${urlFrag ? " -> " + redactar(urlFrag) : ""}. Falta validar la reproducción.`);
-            if (diagState.estado === "PROBANDO") setVeredicto("PROBANDO", "Fragmentos recibidos; validando reproducción...", "");
+          if (clas.categoria === "UTIL") {
+            diagState.fragsOk++; // fragsOk cuenta solo segmentos útiles
+            if (diagState.fragsOk === 1) {
+              addLog(`HLS.js: Primer segmento útil (${clas.bytes} bytes, ${clas.formato})${urlFrag ? " -> " + redactar(urlFrag) : ""}. Falta validar la reproducción.`);
+              if (diagState.estado === "PROBANDO") setVeredicto("PROBANDO", "Segmentos útiles recibidos; validando reproducción...", "");
+            }
+          } else {
+            addLog(`HLS.js: segmento recibido sin contenido útil (${clas.categoria}, ${clas.bytes} bytes). No cuenta como útil.`);
           }
           pintarDiagnosticoActual();
           guardarEstadoLocalDebounced();
@@ -2980,25 +3008,39 @@
           let nuevoEstado = "SERVER";
           let motivo = `HLS.js fatal: ${detalle}`;
           const urlError = data.frag && data.frag.url ? data.frag.url : "";
+          // ORDEN #035: un fallo del reproductor no descarta la señal. Solo se marca señal inválida con evidencia del origen.
+          const clasFrag = urlError && fragmentosVistos.has(urlError) ? fragmentosVistos.get(urlError) : null;
           if (data.details === "fragParsingError") {
-            // Separar origen, contenedor y reproductor según la firma del segmento que falló
-            const formato = urlError && fragmentosVistos.has(urlError) ? fragmentosVistos.get(urlError) : "";
-            if (!formato) {
-              nuevoEstado = "MEDIA";
-              motivo = "fragParsingError sin muestra del segmento: no se separan origen, contenedor y reproductor";
-            } else if (["MPEG_TS", "FMP4", "MP4"].includes(formato)) {
-              nuevoEstado = "MEDIA";
-              motivo = `fragParsingError en un segmento ${formato} con firma válida: revisar segmento, contenedor o reproductor`;
-            } else if (formato === "HTML" || formato === "JSON") {
+            const cat = clasFrag ? clasFrag.categoria : "";
+            if (cat === "UTIL") {
+              nuevoEstado = "REPRODUCTOR";
+              motivo = `segmento ${clasFrag.formato} de ${clasFrag.bytes} bytes que el reproductor HLS no procesó: error de reproducción o compatibilidad; no prueba que la señal no funcione`;
+            } else if (cat === "SIN_CONTENIDO" || cat === "VACIO") {
+              nuevoEstado = "SEGMENTO_SIN_CONTENIDO";
+              motivo = `el origen entregó un segmento sin contenido útil (${clasFrag.bytes} bytes); no descarta la señal`;
+            } else if (cat === "NO_MULTIMEDIA") {
               nuevoEstado = "NO_CONCLUYENTE";
-              motivo = `fragParsingError: el segmento es ${formato}, no multimedia. Revisar el origen`;
+              motivo = `el segmento es ${clasFrag.formato}, no multimedia: revisar el origen`;
             } else {
-              nuevoEstado = "FORMATO_NO_SOPORTADO";
-              motivo = "fragParsingError: el segmento no tiene una firma multimedia reconocida";
+              nuevoEstado = "NO_CONCLUYENTE";
+              motivo = "segmento con firma no reconocida por el probador: no se descarta la señal; confirmar en VLC o en el portal";
             }
           } else if (data.type === "mediaError" || data.type === "muxError") {
-            // CODEC solo con fallo de códec explícito; segmento, contenedor o buffer son MEDIA
-            nuevoEstado = ["bufferAddCodecError", "bufferIncompatibleCodecsError", "manifestIncompatibleCodecsError"].includes(data.details) ? "CODEC" : "MEDIA";
+            // CODEC solo con fallo de códec explícito. Lo demás depende del último segmento recibido.
+            const codecExplicito = ["bufferAddCodecError", "bufferIncompatibleCodecsError", "manifestIncompatibleCodecsError"].includes(data.details);
+            const catUltimo = ultimaCategoria ? ultimaCategoria.categoria : "";
+            if (codecExplicito) {
+              nuevoEstado = "CODEC";
+            } else if (catUltimo === "UTIL") {
+              nuevoEstado = "REPRODUCTOR";
+              motivo = `error de buffer o contenedor (${data.details}) con segmentos multimedia válidos: error de reproducción o compatibilidad; no prueba que la señal no funcione`;
+            } else if (catUltimo === "SIN_CONTENIDO" || catUltimo === "VACIO") {
+              nuevoEstado = "SEGMENTO_SIN_CONTENIDO";
+              motivo = `error de buffer (${data.details}) tras un segmento sin contenido útil; no descarta la señal`;
+            } else {
+              nuevoEstado = "NO_CONCLUYENTE";
+              motivo = `error de buffer o contenedor (${data.details}) sin segmento útil de referencia; no concluye sobre la señal`;
+            }
             diagState.codec = data.details || data.type;
           } else if (data.type === "networkError" && (code === 401 || code === 403 || code === 451)) {
             nuevoEstado = "AUTH";
@@ -3007,7 +3049,9 @@
           } else if (data.type === "networkError" && code === 429) {
             nuevoEstado = "RATE";
           } else if (data.type === "networkError" && (code === 404 || code === 410)) {
-            nuevoEstado = "GONE";
+            // Un 404 de segmento en directo puede ser caducidad del segmento; solo el manifiesto ausente cuenta como retirada.
+            nuevoEstado = data.frag ? "SEGMENTO_SIN_CONTENIDO" : "GONE";
+            if (data.frag) motivo = `segmento no disponible en el origen (HTTP ${code}); en directo puede haber caducado; no descarta la señal`;
           } else if (data.type === "networkError" && code >= 500) {
             nuevoEstado = "SERVER";
           } else if (data.type === "networkError" && !code) {
@@ -3359,7 +3403,7 @@
         `Códec: ${diagState.codec || "—"}`,
         `Content-Type: ${diagState.contentType}`,
         `Hacia: ${diagState.hacia}`,
-        `Stream: ${diagState.streamInfo} (Frags OK: ${diagState.fragsOk})`,
+        `Stream: ${diagState.streamInfo} (Segmentos útiles: ${diagState.fragsOk} de ${diagState.fragsRecibidos || 0})`,
         `Error/Código: ${diagState.error}`,
         `Submotivo: ${etiquetaSubEstado(diagState.estado, diagState.urlOriginal, diagState.error) || "—"}`
       ].join("\n");
