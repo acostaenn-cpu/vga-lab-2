@@ -1401,8 +1401,25 @@
       .snowflake { display: none; }
     }
   </style>
-</head>
-<body>
+<style id="navidad-2026">
+/* Diseño navideño 2026: solo visual. Para volver al diseño normal, quita la clase christmas del body. */
+body.christmas{background:radial-gradient(ellipse at 50% -10%,rgba(227,189,110,.16),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(184,50,63,.14),transparent 50%),#07130f!important;color:#f7f1e3!important}
+body.christmas::before{content:"";position:fixed;top:0;left:0;right:0;height:12px;z-index:999;pointer-events:none;background:radial-gradient(circle,#ffe3a3 2.5px,transparent 3.5px) 0 2px/26px 10px repeat-x,radial-gradient(circle,#b8323f 2.5px,transparent 3.5px) 13px 2px/26px 10px repeat-x}
+body.christmas header{background:linear-gradient(115deg,#0f2b23,#132c25)!important;border-bottom:1px solid rgba(227,189,110,.3)!important}
+body.christmas .brand img{border-radius:12px;box-shadow:0 0 0 2px #e3bd6e,0 6px 18px rgba(227,189,110,.3)}
+body.christmas .brand strong{color:#f7f1e3!important}
+body.christmas .brand small{color:#e3bd6e!important}
+body.christmas nav{background:#0c2019!important;border-top:1px solid rgba(227,189,110,.3)!important}
+body.christmas nav button.active{color:#ffe3a3!important;background:#1d3b2f!important}
+body.christmas .card,body.christmas form,body.christmas .tiles button,body.christmas .tab-panel{background:linear-gradient(160deg,rgba(19,46,38,.94),rgba(9,26,21,.96))!important;border-color:rgba(227,189,110,.35)!important}
+body.christmas button,body.christmas .btn{background:#0f2b23!important;border-color:rgba(227,189,110,.4)!important;color:#f7f1e3!important}
+body.christmas .primary,body.christmas .btn-primary{background:linear-gradient(110deg,#ffe9b0,#d6a347)!important;color:#1d1606!important;border:0!important}
+body.christmas em,body.christmas .eyebrow,body.christmas .tiles button{color:#ffe3a3!important}
+body.christmas input,body.christmas select{background:#0a1f19!important;border-color:rgba(227,189,110,.3)!important;color:#f7f1e3!important}
+body.christmas p,body.christmas small{color:#bcd0c4!important}
+body.christmas :focus-visible{outline-color:#e3bd6e!important}
+</style></head>
+<body class="christmas">
   <dialog id="selectorSenal" style="background:#10152e;color:white;border:1px solid #00d2ff;border-radius:18px;width:min(90vw,420px);max-height:80vh;overflow:auto;padding:20px">
     <h2 id="tituloSenal"></h2><p>Elige una señal. La programación puede variar.</p>
     <div id="listaSenales" style="display:grid;gap:8px"></div>
@@ -1855,7 +1872,7 @@
       }
     ];
 
-    const PROXY_URL = "https://vga-tv-prueba-2.acostaenn.workers.dev";
+    const PROXY_URL = "https://vga-proxy.acostaenn.workers.dev";
     function obtenerTokenActual() {
       try {
         const raw = JSON.stringify(window.parent !== window && parent.VGACore ? parent.VGACore.session() : null);
@@ -2068,7 +2085,7 @@
       errorBox.textContent = "";
 
       try {
-        const WORKER_LOGIN_URL = "https://vga-tv-prueba-2.acostaenn.workers.dev/login";
+        const WORKER_LOGIN_URL = "https://vga-proxy.acostaenn.workers.dev/login";
         const respuesta = await fetch(WORKER_LOGIN_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2979,7 +2996,9 @@
       return TITULOS_GENERICOS.includes(normalizarTexto(tituloProg));
     }
 
-    function buscarIdsCanalEnEpg(nombreCanal) {
+    function buscarIdsCanalEnEpg(nombreCanal, epgIdPreferido = "") {
+      // b17: el ID EPG permanente del catálogo manda si la guía lo tiene; si no, la búsqueda por nombre sigue igual.
+      if (epgIdPreferido && epgStore.programMap.has(epgIdPreferido)) return [epgIdPreferido];
       if (EPG_IDS_MANUALES[nombreCanal]) return [EPG_IDS_MANUALES[nombreCanal]];
 
       const targetNorm = normalizarTexto(nombreCanal);
@@ -3024,7 +3043,7 @@
         return;
       }
 
-      const candidateIds = buscarIdsCanalEnEpg(canal.nombre);
+      const candidateIds = buscarIdsCanalEnEpg(canal.nombre, canal.epgId);
       let listaProgramas = [];
 
       for (const id of candidateIds) {
@@ -3993,6 +4012,7 @@
         datos.canales.forEach((c) => { if (c.urlDirecta) URLS_DIRECTAS_CATALOGO.add(c.urlDirecta); });
         CANALES_NUEVOS = datos.canales.map((c) => ({
           nombre: c.nombre,
+          epgId: c.epgId || "",
           logo: c.logo || "",
           categoria: "Nuevos agregados",
           url: c.urlDirecta || `${PROXY_URL}/?canal=${encodeURIComponent(c.id)}`,
