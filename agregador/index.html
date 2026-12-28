@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="vga-base" content="https://vga-tv-prueba-2.acostaenn.workers.dev">
-<title>VGA · Agregador de canales (LAB)</title>
+<title>VGA · Agregador de canales</title>
 <style>
   body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; margin: 0; padding: 20px; background: #f6f7f9; color: #1d232b; line-height: 1.4; }
   h1 { font-size: 20px; margin: 0 0 4px; }
@@ -25,6 +24,8 @@
   .etiqueta { font-size: 12px; padding: 2px 7px; border-radius: 10px; background: #e6eaf0; }
   .etiqueta.existe { background: #fff1d6; }
   .etiqueta.editando { background: #d9ecd9; }
+  .leyenda-manual { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #ede9fe; color: #5b21b6; border: 1px solid #a78bfa; }
+  .automatico-ref { font-size: 12px; color: #6b7280; margin-top: 3px; }
   .aviso-señal { font-size: 13px; background: #f0f5fd; border-radius: 6px; padding: 8px 10px; margin: 10px 0; }
   .aviso-señal.alerta { background: #fff4e5; }
   fieldset { border: 0; padding: 0; margin: 0; }
@@ -36,14 +37,13 @@
 </head>
 <body>
 
-<h1>Agregador de canales · LAB</h1>
-<p class="aviso">Solo laboratorio. Esta página no muestra URLs de origen ni tokens. La clave de administración se escribe en cada sesión, no se guarda y se borra de la casilla al conectar.</p>
+<h1>Agregador de canales</h1>
+<p class="aviso">Uso administrativo. Esta página se abre desde el panel de administración y usa su sesión: no pide clave ni guarda nada. No muestra URLs de origen ni tokens.</p>
 
 <section>
   <h2>1. Conexión</h2>
-  <label for="clave">Clave de administración</label>
-  <input id="clave" type="password" autocomplete="off" spellcheck="false">
-  <button id="btn-conectar" type="button">Conectar</button>
+  <p class="aviso">La sesión llega desde el panel. Si caducó, vuelve a entrar en el panel.</p>
+  <button id="btn-conectar" type="button">Volver a conectar</button>
   <p id="estado-conexion" class="aviso"></p>
 </section>
 
@@ -64,16 +64,29 @@
 </section>
 
 <section id="seccion-catalogo">
-  <h2>3. Catálogo de LAB</h2>
+  <h2>3. Catálogo de VGA TV</h2>
   <p class="aviso">Editar, ocultar, mostrar y eliminar. Ocultar deja el canal guardado y fuera de VGA TV; mostrar lo vuelve a publicar con la referencia automática. Eliminar borra el canal y sus fuentes.</p>
   <button id="btn-actualizar" type="button" class="secundario" disabled>Actualizar lista</button>
+  <button id="btn-exportar" type="button" class="secundario" disabled>Exportar catálogo completo</button>
   <table id="tabla-catalogo" hidden>
     <thead>
-      <tr><th>ID</th><th>Nombre</th><th>Categoría</th><th>Paquete</th><th>Publicación</th><th>Fuentes</th><th></th></tr>
+      <tr><th>Nº</th><th>ID</th><th>Nombre</th><th>Categoría</th><th>Paquete</th><th>Publicación</th><th>Fuentes</th><th></th></tr>
     </thead>
     <tbody></tbody>
   </table>
-  <p id="catalogo-vacio" class="aviso" hidden>Todavía no hay canales en el catálogo de LAB.</p>
+  <p id="catalogo-vacio" class="aviso" hidden>Todavía no hay canales en el catálogo de VGA TV.</p>
+  <div id="bloque-registro" hidden>
+    <h3>Registro del canal trabajado</h3>
+    <p class="aviso">Solo el canal que acabas de agregar o editar. Las URLs de origen no se muestran.</p>
+    <pre id="registro-texto" style="white-space:pre-wrap;word-break:break-word;"></pre>
+    <button id="btn-copiar-canal" type="button" class="secundario">Copiar canal</button>
+    <p id="estado-copia" class="aviso" role="status"></p>
+  </div>
+  <div id="bloque-catalogo-completo" hidden>
+    <h3>Catálogo completo</h3>
+    <p class="aviso">Solo se muestra al pedirlo. Sin URLs de origen.</p>
+    <pre id="catalogo-completo-texto" style="white-space:pre-wrap;word-break:break-word;max-height:360px;overflow:auto;"></pre>
+  </div>
 </section>
 
 <section id="seccion-form" hidden>
@@ -90,6 +103,10 @@
       <select id="f-categoria"></select>
       <label for="f-orden">Orden (0 a 9999)</label>
       <input id="f-orden" type="number" min="0" max="9999" value="0">
+      <label for="f-numero">Número de canal (101 a 999; vacío = sin número)</label>
+      <input id="f-numero" type="number" min="101" max="999" inputmode="numeric">
+      <label for="f-epg">ID EPG (vacío = mismo que el ID)</label>
+      <input id="f-epg" type="text" maxlength="40" spellcheck="false">
       <label for="f-paquete">Paquete</label>
       <select id="f-paquete">
         <option value="">Elige un paquete</option>
@@ -130,11 +147,11 @@
   import * as L from './agregador-canales-logica.js';
 
   const $ = (id) => document.getElementById(id);
-  const BASE = document.querySelector('meta[name="vga-base"]').content;
+  let ROUTER = '';         // dirección del Apps Script del panel; la envía el panel al abrir esta página
   // Fecha local (AAAA-MM-DD). toISOString daría la fecha UTC: después de las 18:00 en México sería el día siguiente.
   const hoy = (() => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })();
 
-  let api = null;          // cliente del Worker; la clave vive solo aquí, en memoria
+  let api = null;          // cliente del catálogo, a través del panel; la sesión vive solo aquí, en memoria
   let catalogo = [];       // registros del catálogo (con URLs; nunca se muestran)
   let señales = [];        // señales del probador (con URLs; nunca se muestran)
   let seleccion = null;    // señal elegida para un canal nuevo
@@ -169,6 +186,12 @@
     b.addEventListener('click', alClic);
     return b;
   }
+  function etiquetaDestino(d) {
+    if (!d) return '';
+    const nombres = { superapp: 'SuperApp', tvbox: 'TV BOX', ambos: 'SuperApp y TV BOX' };
+    return ` · funciona en: ${nombres[d] || d}`;
+  }
+
   function celda(contenido) {
     const td = document.createElement('td');
     if (contenido instanceof Node) td.appendChild(contenido);
@@ -183,28 +206,84 @@
     $('f-categoria').appendChild(o);
   }
 
-  // ---- 1. Conexión ----
-  $('btn-conectar').addEventListener('click', async () => {
-    const clave = $('clave').value.trim();
-    $('clave').value = '';
-    if (clave.length < 32) { estadoConexion('La clave debe tener al menos 32 caracteres.'); return; }
-    const cliente = L.crearApi(BASE, clave);
+  // ---- 1. Conexión: la sesión llega del panel por mensaje; aquí no se escribe ninguna clave ----
+  let sesionPanel = '';    // token de sesión del panel, solo en memoria
+  // Mismas cuatro operaciones que L.crearApi, pero pasando por el Apps Script del panel (que guarda las claves del Worker).
+  function crearApiPorRouter(router, sesion) {
+    async function llamar(metodo, ruta, cuerpo) {
+      let r;
+      try {
+        r = await fetch(router, {
+          method: 'POST', cache: 'no-store', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sesion, accion: 'catalogo', metodo, ruta, cuerpo }),
+        });
+      } catch {
+        return { ok: false, codigo: 'SIN_RESPUESTA', mensaje: 'No hubo respuesta del panel de VGA.', errores: [] };
+      }
+      let json = null;
+      try { json = await r.json(); } catch { json = null; }
+      if (json && json.auth) return { ok: false, codigo: 'SESION_CADUCADA', mensaje: '', errores: [] };
+      if (json && json.ok === true) return { ok: true, datos: json.datos };
+      return {
+        ok: false,
+        codigo: json?.codigo ?? `HTTP_${r.status}`,
+        mensaje: json?.mensaje ?? '',
+        errores: Array.isArray(json?.errores) ? json.errores : [],
+      };
+    }
+    return {
+      exportar: () => llamar('GET', '/admin/catalogo'),
+      proponer: (canal) => llamar('POST', '/admin/catalogo/proponer', { canal }),
+      eliminar: (id) => llamar('POST', '/admin/catalogo/eliminar', { id }),
+      aplicar: (token) => llamar('POST', '/admin/catalogo/aplicar', { token }),
+    };
+  }
+
+  async function conectar() {
+    if (!ROUTER || !sesionPanel) { estadoConexion('Abre esta página desde el panel de administración.'); return; }
+    const cliente = crearApiPorRouter(ROUTER, sesionPanel);
     const r = await cliente.exportar();
     if (!r.ok) {
       api = null;
       $('btn-actualizar').disabled = true;
-      estadoConexion(`No conectó: ${r.codigo}. Revisa la clave.`);
+      $('btn-exportar').disabled = true;
+      estadoConexion(r.codigo === 'SESION_CADUCADA'
+        ? 'La sesión caducó. Vuelve a entrar en el panel.'
+        : `No conectó: ${r.codigo}.`);
       mostrar(`Conexión rechazada: ${r.codigo}`);
       return;
     }
     api = cliente;
     $('btn-actualizar').disabled = false;
+    $('btn-exportar').disabled = false;
     catalogo = Array.isArray(r.datos.canales) ? r.datos.canales : [];
-    estadoConexion(`Conectado. ${catalogo.length} canales en el catálogo de LAB.`);
+    estadoConexion(`Conectado. ${catalogo.length} canales en el catálogo de VGA TV.`);
     mostrar(`Conectado: ${catalogo.length} canales en el catálogo.`);
     renderCatalogo();
     renderSeñales();
     renderFuentesEdicion();
+  }
+  $('btn-conectar').addEventListener('click', conectar);
+
+  // Solo acepta mensajes de la página que la abrió (el panel). Si el panel cierra la sesión, se borra todo de memoria.
+  window.addEventListener('message', (evento) => {
+    if (evento.source !== window.parent) return;
+    const datos = evento.data;
+    if (!datos || datos.tipo !== 'vga-sesion') return;
+    if (!datos.sesion) {
+      sesionPanel = ''; api = null; catalogo = []; señales = [];
+      $('btn-actualizar').disabled = true;
+      $('btn-exportar').disabled = true;
+      renderCatalogo();
+      renderSeñales();
+      estadoConexion('La sesión se cerró en el panel.');
+      return;
+    }
+    if (typeof datos.router !== 'string' || !/^https:\/\//.test(datos.router)) return;
+    ROUTER = datos.router;
+    sesionPanel = String(datos.sesion);
+    conectar();
   });
 
   async function refrescarCatalogo() {
@@ -249,7 +328,20 @@
       tr.appendChild(celda(String(s.numero)));
       tr.appendChild(celda(s.nombre));
       tr.appendChild(celda(s.host));
-      tr.appendChild(celda(s.diagnostico));
+      const tdDiagnostico = document.createElement('td');
+      tdDiagnostico.textContent = s.diagnostico;
+      if (s.validadoManualmente) {
+        const leyenda = document.createElement('span');
+        leyenda.className = 'leyenda-manual';
+        leyenda.textContent = 'Validado manualmente';
+        tdDiagnostico.appendChild(document.createTextNode(' '));
+        tdDiagnostico.appendChild(leyenda);
+        const referencia = document.createElement('div');
+        referencia.className = 'automatico-ref';
+        referencia.textContent = `automático: ${s.diagnosticoAutomatico || '—'}${etiquetaDestino(s.destino)}`;
+        tdDiagnostico.appendChild(referencia);
+      }
+      tr.appendChild(tdDiagnostico);
       tr.appendChild(celda(s.disponibilidad));
       tr.appendChild(celda(L.LECTURAS[s.diagnostico] || 'revisar en el reporte'));
       const acc = document.createElement('td');
@@ -280,6 +372,7 @@
     for (const c of catalogo) {
       const r = L.resumenCanal(c);
       const tr = document.createElement('tr');
+      tr.appendChild(celda(String(r.numero ?? '—')));
       tr.appendChild(celda(r.id));
       tr.appendChild(celda(r.nombre));
       tr.appendChild(celda(r.categoria));
@@ -337,7 +430,7 @@
   }
 
   async function eliminarCanal(c) {
-    const ok = window.confirm(`¿Eliminar ${c.id} del catálogo de LAB? Se borran el canal y sus fuentes. Desde esta página no se puede deshacer.`);
+    const ok = window.confirm(`¿Eliminar ${c.id} del catálogo de VGA TV? Se borran el canal y sus fuentes. Desde esta página no se puede deshacer.`);
     if (!ok) { mostrar(`Cancelado: ${c.id} no se eliminó.`); return; }
     const p = await api.eliminar(c.id);
     if (!p.ok) { mostrar(`No se eliminó: ${p.codigo} · ${ocultarTodo(p.mensaje)}`); return; }
@@ -375,7 +468,8 @@
     const aviso = $('aviso-señal');
     aviso.className = puede ? 'aviso-señal' : 'aviso-señal alerta';
     aviso.textContent = `${s.nombre} · ${s.diagnostico} · ${L.LECTURAS[s.diagnostico] || 'revisar en el reporte'}`
-      + (s.ambiguo ? ' · el nombre se repite en el probador' : '');
+      + (s.ambiguo ? ' · el nombre se repite en el probador' : '')
+      + (s.validadoManualmente ? ` · Validado manualmente (automático: ${s.diagnosticoAutomatico || '—'})${etiquetaDestino(s.destino)}` : '');
     $('btn-proponer').textContent = 'Proponer';
     actualizarModo();
     renderCatalogo();
@@ -412,6 +506,8 @@
     $('f-nombre').value = c.nombre;
     $('f-id').value = c.id;
     $('f-categoria').value = c.categoria;
+    $('f-numero').value = c.numero ?? '';
+    $('f-epg').value = c.epg_id || c.id;
     $('f-orden').value = String(c.orden ?? 0);
     $('f-paquete').value = L.claveDePaquetes(c.paquetes);
     $('f-logo').value = c.logo || '';
@@ -474,6 +570,29 @@
     mostrar(`Señal agregada como ${modo} en el formulario; guarda para aplicar.`);
   }
 
+  // ---- b17: registro del canal trabajado y exportación completa solo a petición ----
+  function mostrarRegistro(canal) {
+    $('registro-texto').textContent = JSON.stringify(L.registroDeCanal(canal), null, 2);
+    $('estado-copia').textContent = '';
+    $('bloque-registro').hidden = false;
+  }
+  $('btn-copiar-canal').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('registro-texto').textContent);
+      $('estado-copia').textContent = 'Copiado.';
+    } catch {
+      $('estado-copia').textContent = 'No se pudo copiar automáticamente. Selecciona el texto y cópialo.';
+    }
+  });
+  $('btn-exportar').addEventListener('click', async () => {
+    if (!api) { mostrar('Conecta primero.'); return; }
+    const r = await api.exportar();
+    if (!r.ok) { mostrar(`No se pudo exportar: ${r.codigo}`); return; }
+    const canales = (Array.isArray(r.datos.canales) ? r.datos.canales : []).map((c) => L.registroDeCanal(c));
+    $('catalogo-completo-texto').textContent = JSON.stringify({ total: canales.length, canales }, null, 2);
+    $('bloque-catalogo-completo').hidden = false;
+  });
+
   $('form-alta').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if (!api) { mostrar('Conecta primero.'); return; }
@@ -485,16 +604,20 @@
         categoria: $('f-categoria').value,
         orden: $('f-orden').value,
         paquetes: L.paquetesDeClave($('f-paquete').value) ?? [],
+        numero: $('f-numero').value,
+        epgId: $('f-epg').value,
         logo: $('f-logo').value,
         publicacion: { publicar: 'publicado', ocultar: 'oculto', borrador: 'borrador' }[$('f-publicacion').value],
         fuentes: edicion.fuentes,
         hoy,
       });
       if (!r.ok) { for (const e of r.errores) mostrar(`No se guardó: ${ocultarTodo(e)}`); return; }
+      if (L.numeroEnUso(catalogo, r.canal.numero, edicion.id)) { mostrar(`No se guardó: el número ${r.canal.numero} ya lo usa otro canal.`); return; }
       const id = edicion.id;
       const aplicado = await proponerYAplicar(r.canal, `editar ${id}`);
       await refrescarCatalogo();
       if (aplicado) {
+        mostrarRegistro(r.canal);
         if (catalogo.some((c) => c.id === id)) entrarEdicion(id); else salirEdicion();
       }
       return;
@@ -513,6 +636,8 @@
         categoria: $('f-categoria').value,
         orden: $('f-orden').value,
         paquete: $('f-paquete').value,
+        numero: $('f-numero').value,
+        epgId: $('f-epg').value,
         logo: $('f-logo').value,
         publicar: $('f-publicacion').value === 'publicar',
         hoy,
@@ -522,8 +647,10 @@
       for (const e of r.errores) mostrar(`No se propuso: ${limpiar(e, seleccion)}`);
       return;
     }
+    if (L.numeroEnUso(catalogo, r.canal.numero, r.canal.id)) { mostrar(`No se propuso: el número ${r.canal.numero} ya lo usa otro canal.`); return; }
     const aplicado = await proponerYAplicar(r.canal, existente ? `alternativa ${existente.id}` : `alta ${r.canal.id}`);
     if (aplicado) {
+      mostrarRegistro(r.canal);
       await refrescarCatalogo();
       if (seleccion) actualizarModo();
     }

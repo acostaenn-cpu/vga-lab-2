@@ -1,13 +1,13 @@
-// VGA · Agregador de canales (página) · lógica · ORDEN #036 · ORDEN DE CONTINUIDAD (A2, A3, A5) · SOLO LABORATORIO
+// VGA · Agregador de canales (página) · lógica · ORDEN #036 · ORDEN DE CONTINUIDAD (A2, A3, A5) · USO ADMINISTRATIVO
 //
 // Sin dependencias y sin acceso al DOM. Las URLs de origen y la clave viven solo en memoria.
 // Las reglas son las mismas que la CLI de catálogo y el agregador de línea de comandos.
 
-export const CATEGORIAS = ['general', 'noticias', 'deportes', 'infantil', 'peliculas', 'series', 'musica', 'cultura', 'internacional', 'otros'];
+export const CATEGORIAS = ['general', 'nacionales', 'premium', 'noticias', 'deportes', 'infantil', 'peliculas', 'series', 'musica', 'cultura', 'internacional', 'otros'];
 export const PAQUETES = { doble_play: ['doble_play'], doble_plus: ['doble_plus'], ambos: ['doble_play', 'doble_plus'] };
 export const PATRON_ID = /^[a-z0-9][a-z0-9-]{2,39}$/;
 export const PATRON_REFERENCIA = /^[A-Za-z0-9._\/-]{3,60}$/;
-export const CAMPOS_CANAL = ['id', 'nombre', 'logo', 'categoria', 'orden', 'paquetes', 'disponibilidad', 'publicacion', 'referencia_autorizacion', 'fecha_validacion', 'fuentes'];
+export const CAMPOS_CANAL = ['id', 'nombre', 'logo', 'categoria', 'orden', 'numero', 'epg_id', 'paquetes', 'disponibilidad', 'publicacion', 'referencia_autorizacion', 'fecha_validacion', 'fuentes'];
 export const MAX_FUENTES = 5;
 export const LECTURAS = {
   lista_apta: 'lista; decides tú si la publicas',
@@ -83,6 +83,10 @@ export function leerProbador(reporte, registros) {
         host: hostDe(r.fuentes[0].url),
         diagnostico: coincidencias[0]?.diagnostico ?? 'sin_diagnostico',
         ambiguo: coincidencias.length > 1,
+        diagnosticoAutomatico: coincidencias[0]?.diagnostico_automatico ?? null,
+        validadoManualmente: coincidencias[0]?.validacion === 'manual' || Boolean(r.validacion_manual?.diagnostico),
+        destino: coincidencias[0]?.destino ?? r.validacion_manual?.destino ?? null,
+        fechaValidacionManual: r.validacion_manual?.fecha ?? null,
       };
     });
 }
@@ -110,12 +114,18 @@ export function construirCanalNuevo(d) {
   const publicar = d.publicar === true;
   if (publicar && !puedePublicar(s.diagnostico)) errores.push('Esta señal no es apta para publicar.');
   const referencia = publicar ? REFERENCIA_LOCAL : '';
+  const numeroNuevo = normalizarNumero(d.numero);
+  if (!numeroNuevo.ok) errores.push('Número: entero de 101 a 999, o vacío.');
+  const epgNuevo = String(d.epgId ?? '').trim() || id;
+  if (!PATRON_ID.test(epgNuevo)) errores.push('ID EPG: de 3 a 40 caracteres, minúsculas, números y guiones.');
   if (errores.length) return { ok: false, errores };
   return {
     ok: true,
     canal: {
       id,
       nombre,
+      numero: numeroNuevo.valor,
+      epg_id: epgNuevo,
       logo,
       categoria: d.categoria,
       orden,
@@ -156,7 +166,7 @@ export function crearApi(base, clave, fetchImpl = globalThis.fetch) {
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       });
     } catch {
-      return { ok: false, codigo: 'SIN_RESPUESTA', mensaje: 'No hubo respuesta del Worker de LAB.', errores: [] };
+      return { ok: false, codigo: 'SIN_RESPUESTA', mensaje: 'No hubo respuesta del Worker de VGA.', errores: [] };
     }
     let json = null;
     try { json = await r.json(); } catch { json = null; }
@@ -199,6 +209,7 @@ export function resumenCanal(c) {
   return {
     id: c.id,
     nombre: String(c.nombre ?? c.id),
+    numero: c.numero ?? null,
     categoria: c.categoria,
     paquetes: Array.isArray(c.paquetes) ? [...c.paquetes] : [],
     publicacion: c.publicacion,
@@ -232,6 +243,12 @@ export function construirCanalEditado(d) {
   if (publicacion === 'publicado' && !fuentes.some((f) => f.estado === 'activa')) {
     errores.push('Para publicar, al menos una fuente debe estar activa.');
   }
+  // b17: al editar, un número vacío conserva el actual; el ID EPG vacío usa el actual o el ID.
+  const numeroEd = normalizarNumero(d.numero);
+  if (!numeroEd.ok) errores.push('Número: entero de 101 a 999, o vacío.');
+  const numeroFinal = numeroEd.vacio ? (b.numero ?? null) : numeroEd.valor;
+  const epgEd = String(d.epgId ?? '').trim() || b.epg_id || b.id;
+  if (!PATRON_ID.test(epgEd)) errores.push('ID EPG: de 3 a 40 caracteres, minúsculas, números y guiones.');
   if (errores.length) return { ok: false, errores };
   const publicado = publicacion === 'publicado';
   return {
@@ -239,6 +256,8 @@ export function construirCanalEditado(d) {
     canal: {
       id: b.id,
       nombre,
+      numero: numeroFinal,
+      epg_id: epgEd,
       logo,
       categoria,
       orden,
@@ -296,4 +315,42 @@ export function agregarAlternativaEditada(fuentes, señal) {
 // Eliminar: solo el identificador. El Worker responde con una propuesta que aplicar confirma.
 export function idValido(id) {
   return PATRON_ID.test(String(id ?? ''));
+}
+
+// ---- b17 · identidad de canales ----
+export const NUMERO_MIN = 101;
+export const NUMERO_MAX = 999;
+
+// Número de canal: entero de 101 a 999, o vacío. Vacío no es error: significa «sin cambio» al editar y «sin número» al alta.
+export function normalizarNumero(valor) {
+  if (valor === '' || valor === undefined || valor === null) return { ok: true, valor: null, vacio: true };
+  const n = typeof valor === 'number' ? valor : Number(String(valor).trim());
+  if (!Number.isInteger(n) || n < NUMERO_MIN || n > NUMERO_MAX) return { ok: false, valor: null, vacio: false };
+  return { ok: true, valor: n, vacio: false };
+}
+
+// Otro canal que ya usa ese número, o null. El propio canal no cuenta.
+export function numeroEnUso(catalogo, numero, idPropio) {
+  if (numero === null || numero === undefined) return null;
+  return (catalogo || []).find((c) => c.numero === numero && c.id !== idPropio) || null;
+}
+
+// Registro del canal para copiar o revisar. Sin URLs de origen: la página no muestra URLs.
+export function registroDeCanal(canal) {
+  const fuentes = Array.isArray(canal.fuentes) ? canal.fuentes : [];
+  return {
+    id: canal.id,
+    nombre: canal.nombre,
+    numero: canal.numero ?? null,
+    epg_id: canal.epg_id || canal.id,
+    logo: canal.logo || '',
+    categoria: canal.categoria,
+    orden: canal.orden ?? 0,
+    paquetes: Array.isArray(canal.paquetes) ? [...canal.paquetes] : [],
+    disponibilidad: canal.disponibilidad,
+    publicacion: canal.publicacion,
+    referencia_autorizacion: canal.referencia_autorizacion || '',
+    fecha_validacion: canal.fecha_validacion || '',
+    fuentes: fuentes.map((f) => ({ rol: f.rol, estado: f.estado })),
+  };
 }
