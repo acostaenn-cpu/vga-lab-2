@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05070d">
+<meta name="referrer" content="no-referrer">
+<title>PRUEBAS · Panel VGA Fibra</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#05070d;
+  --card:rgba(14,19,32,.82);
+  --card-2:rgba(20,26,44,.9);
+  --well:rgba(7,10,17,.72);
+  --line:rgba(148,163,184,.13);
+  --line-2:rgba(148,163,184,.24);
+  --line-3:rgba(148,163,184,.42);
+  --text:#f9fafb;
+  --text-2:#cbd5e1;
+  --text-3:#94a3b8;
+  --muted:#64748b;
+  --cyan:#22d3ee;
+  --cyan-2:#06b6d4;
+  --green:#10b981;
+  --green-2:#059669;
+  --amber:#f59e0b;
+  --red:#ef4444;
+  --violet:#a78bfa;
+  --violet-2:#8b5cf6;
+  --r-sm:10px;
+  --r:16px;
+  --r-lg:20px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --shadow-sm:0 2px 10px rgba(0,0,0,.25);
+  --shadow:0 14px 44px rgba(0,0,0,.42);
+  --shadow-lg:0 26px 72px rgba(0,0,0,.58);
+  --glow-cyan:0 0 0 1px rgba(34,211,238,.18),0 8px 28px rgba(34,211,238,.16);
+  --glow-green:0 0 0 1px rgba(16,185,129,.18),0 8px 28px rgba(16,185,129,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+
+html,body{background:var(--bg)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  color:var(--text);line-height:1.5;min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  background-image:
+    radial-gradient(900px 520px at 6% -8%, rgba(34,211,238,.13), transparent 60%),
+    radial-gradient(820px 540px at 102% -2%, rgba(167,139,250,.16), transparent 62%),
+    radial-gradient(700px 420px at 50% 110%, rgba(16,185,129,.07), transparent 60%),
+    radial-gradient(rgba(148,163,184,.045) 1px, transparent 1px);
+  background-size:auto, auto, auto, 22px 22px;
+  background-attachment:fixed;
+  padding-bottom:calc(28px + env(safe-area-inset-bottom));
+}
+
+/* ---------- barra superior ---------- */
+.bar{
+  height:3px;
+  background:linear-gradient(90deg,#10b981,#22d3ee 45%,#a78bfa 75%,#10b981);
+  background-size:200% 100%;
+  animation:slide 8s linear infinite;
+}
+@keyframes slide{to{background-position:-200% 0}}
+
+.wrap{max-width:540px;margin:0 auto;padding:0 16px}
+
+/* ---------- encabezado ---------- */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 0 16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{
+  position:relative;
+  width:42px;height:42px;flex:0 0 auto;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(140deg,#22d3ee 0%,#38bdf8 40%,#a78bfa 100%);
+  color:#031018;font-size:12px;font-weight:900;letter-spacing:.04em;
+  box-shadow:0 8px 24px rgba(34,211,238,.28),inset 0 1px 0 rgba(255,255,255,.4);
+}
+.logo::after{
+  content:"";position:absolute;inset:-6px;border-radius:18px;
+  background:radial-gradient(circle,rgba(34,211,238,.28),transparent 70%);
+  z-index:-1;filter:blur(8px);
+}
+h1{
+  font-size:19px;font-weight:900;letter-spacing:-.02em;line-height:1.15;
+  background:linear-gradient(180deg,#fff,#cbd5e1);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+h1 span{
+  background:linear-gradient(135deg,#22d3ee,#a78bfa);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.sub{font-size:12px;color:var(--muted);margin-top:2px;transition:color .25s}
+.sub.err{color:#fca5a5}
+.salir{
+  background:rgba(148,163,184,.07);border:1px solid var(--line);color:var(--text-2);
+  min-height:36px;padding:0 14px;font-size:12.5px;font-weight:700;border-radius:10px;
+  cursor:pointer;font-family:inherit;flex:0 0 auto;transition:background .2s,border-color .2s,transform .1s;
+}
+.salir:hover{background:rgba(148,163,184,.14);border-color:var(--line-2)}
+.salir:active{transform:scale(.97)}
+
+/* ---------- tarjetas ---------- */
+.card{
+  position:relative;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:18px 16px 16px;
+  margin-bottom:14px;
+  box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  backdrop-filter:blur(14px) saturate(140%);
+  overflow:hidden;
+}
+.card::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);
+  pointer-events:none;
+}
+.card-title{
+  position:relative;
+  font-size:13.5px;font-weight:800;letter-spacing:.03em;margin-bottom:16px;color:var(--text);
+  padding-left:12px;text-transform:uppercase;
+}
+.card-title::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:16px;border-radius:2px;
+  background:linear-gradient(180deg,#22d3ee,#a78bfa);
+  box-shadow:0 0 12px rgba(34,211,238,.5);
+}
+
+label{
+  display:block;font-size:10.5px;font-weight:800;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:8px;
+}
+.inp,select{
+  width:100%;height:50px;border-radius:12px;border:1px solid var(--line);
+  background:var(--well);color:var(--text);font-size:16.5px;font-weight:700;
+  padding:0 14px;font-family:var(--mono);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.02),inset 0 -1px 0 rgba(0,0,0,.25);
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.inp:hover,select:hover{border-color:var(--line-2)}
+select{
+  appearance:none;-webkit-appearance:none;padding-right:42px;font-size:17px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+.inp:focus,select:focus{
+  outline:none;border-color:rgba(34,211,238,.65);
+  box-shadow:0 0 0 3px rgba(34,211,238,.14),inset 0 1px 0 rgba(255,255,255,.03);
+}
+.inp::placeholder{color:#475569}
+
+.chk{
+  display:flex;align-items:center;gap:10px;margin:16px 0 18px;
+  font-size:13.5px;color:var(--text-2);font-weight:600;cursor:pointer;user-select:none;
+}
+.chk input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--cyan);cursor:pointer}
+
+/* ---------- botones ---------- */
+.btn{
+  position:relative;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-height:50px;padding:0 14px;border:0;border-radius:12px;
+  font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;text-align:center;
+  letter-spacing:.01em;
+  transition:transform .1s,opacity .2s,filter .2s,box-shadow .2s;
+  overflow:hidden;
+}
+.btn::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 45%);
+  opacity:.6;
+}
+.btn:active:not(:disabled){transform:translateY(1px) scale(.99)}
+.btn:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.6)}
+.b-in{
+  background:linear-gradient(135deg,#22d3ee 0%,#38bdf8 100%);
+  color:#031018;
+  box-shadow:0 10px 28px rgba(34,211,238,.28),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.b-pago{
+  background:linear-gradient(135deg,#34d399 0%,#10b981 55%,#059669 100%);
+  color:#02140b;
+  box-shadow:0 10px 28px rgba(16,185,129,.28),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.b-red{
+  background:linear-gradient(135deg,#fcd34d 0%,#fbbf24 45%,#f59e0b 100%);
+  color:#1f1300;
+  box-shadow:0 10px 28px rgba(245,158,11,.24),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.b-sus{
+  background:linear-gradient(135deg,#fb7185 0%,#ef4444 55%,#dc2626 100%);
+  color:#fff;
+  box-shadow:0 10px 28px rgba(239,68,68,.26),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.ghost{
+  background:rgba(148,163,184,.08);border:1px solid var(--line-2);color:var(--text-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+}
+.ghost::after{display:none}
+.ghost:hover{background:rgba(148,163,184,.14)}
+
+.acts{display:grid;gap:10px;margin-top:16px}
+.acts-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- órdenes ---------- */
+.hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.hdr h2{
+  position:relative;font-size:15px;font-weight:800;padding-left:12px;letter-spacing:.02em;
+}
+.hdr h2::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:15px;border-radius:2px;
+  background:linear-gradient(180deg,#22d3ee,#a78bfa);
+  box-shadow:0 0 10px rgba(34,211,238,.5);
+}
+.ref{
+  background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.3);color:var(--cyan);
+  min-height:34px;padding:0 14px;font-size:12.5px;font-weight:700;border-radius:9px;
+  cursor:pointer;font-family:inherit;transition:background .2s,transform .1s;
+}
+.ref:hover{background:rgba(34,211,238,.16)}
+.ref:active{transform:scale(.97)}
+.ref:disabled{opacity:.5;cursor:wait}
+
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;padding:0 14px;min-height:34px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(148,163,184,.04);color:var(--text-3);
+  font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;
+  transition:background .2s,color .2s,border-color .2s,box-shadow .2s;
+}
+.tab b{font-weight:800;margin-left:5px;opacity:.85;font-variant-numeric:tabular-nums}
+.tab:hover{border-color:var(--line-2);color:var(--text-2)}
+.tab.on{
+  background:rgba(34,211,238,.12);
+  border-color:rgba(34,211,238,.48);
+  color:var(--cyan);
+  box-shadow:0 0 0 1px rgba(34,211,238,.15),0 6px 20px rgba(34,211,238,.12);
+}
+
+.ord{padding:14px 0;border-top:1px solid var(--line)}
+.ord:first-child{border-top:0;padding-top:2px}
+.ord-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.red{font-family:var(--mono);font-size:15px;color:var(--cyan);letter-spacing:.02em;font-weight:700}
+.ord-acc{font-size:13.5px;font-weight:600;color:var(--text-2);margin-top:3px}
+.ord-meta{font-size:11.5px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+.ord-res{
+  font-size:12px;color:var(--text-3);margin-top:8px;padding:7px 10px;
+  background:var(--well);border:1px solid var(--line);border-radius:8px;
+  word-break:break-word;
+}
+.cx{
+  background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;
+  cursor:pointer;padding:0;margin-top:9px;font-family:inherit;
+  text-underline-offset:3px;
+  transition:color .15s;
+}
+.cx:hover{color:#fca5a5}
+
+.chip{
+  position:relative;
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent;
+}
+.chip::before{
+  content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.9;
+}
+.pendiente{background:rgba(251,191,36,.13);color:#fde68a;border-color:rgba(251,191,36,.4)}
+.enviada{background:rgba(34,211,238,.11);color:var(--cyan);border-color:rgba(34,211,238,.4)}
+.ejecutada{background:rgba(16,185,129,.13);color:#6ee7b7;border-color:rgba(16,185,129,.42)}
+.error,.vencida{background:rgba(248,113,113,.13);color:#fecaca;border-color:rgba(248,113,113,.44)}
+.cancelada{background:rgba(148,163,184,.11);color:var(--text-3);border-color:var(--line)}
+
+.msg{margin-top:12px;font-size:13.5px;min-height:0;font-weight:600}
+.msg:empty{display:none}
+.msg.ok{color:#6ee7b7}
+.msg.err{color:#fecaca}
+.nota{font-size:12.5px;color:var(--muted);text-align:center;padding:8px 0;line-height:1.5}
+.hidden{display:none!important}
+
+/* ---------- ficha del cliente ---------- */
+.ficha{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f-cel{
+  background:var(--well);border:1px solid var(--line);border-radius:11px;
+  padding:9px 12px;min-width:0;
+  transition:border-color .2s,background .2s;
+}
+.f-cel span{
+  display:block;font-size:10px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);
+}
+.f-cel b{font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.f-cel.debe{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.07)}.f-cel.debe b{color:#fca5a5}
+.f-cel.ok b{color:#6ee7b7}
+.f-cel.pend{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.07)}.f-cel.pend b{color:#fde68a}
+.f-nota{grid-column:1/-1;font-size:12.5px;color:var(--text-2)}
+.f-ult{grid-column:1/-1;font-size:12px;color:var(--muted);font-family:var(--mono)}
+
+/* ---------- consumo en vivo ---------- */
+.b-vivo{
+  grid-column:1/-1;min-height:44px;font-size:14px;
+  background:linear-gradient(135deg,rgba(34,211,238,.1),rgba(167,139,250,.1));
+  border:1px solid rgba(34,211,238,.38);color:var(--cyan);
+}
+.b-vivo::after{display:none}
+.b-vivo:hover{border-color:rgba(34,211,238,.55);box-shadow:0 0 0 1px rgba(34,211,238,.15)}
+
+.gauge{position:relative;max-width:300px;margin:0 auto}
+.gauge svg{width:100%;display:block}
+.g-arc{
+  filter:drop-shadow(0 0 6px rgba(34,211,238,.35));
+  transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1);
+}
+.g-num{position:absolute;left:0;right:0;top:40%;text-align:center}
+.g-num b{
+  display:block;font-size:42px;font-weight:900;letter-spacing:-.035em;line-height:1;
+  font-variant-numeric:tabular-nums;color:var(--text);
+  transition:color .3s;
+}
+.g-num span{font-size:12.5px;color:var(--muted);font-weight:700}
+.g-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.g-foot div{
+  background:var(--well);border:1px solid var(--line);border-radius:11px;
+  padding:9px 8px;text-align:center;
+  transition:border-color .3s,box-shadow .3s,background .3s;
+}
+.g-foot span{
+  display:block;font-size:10px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);
+}
+.g-foot b{font-size:18px;font-variant-numeric:tabular-nums}
+.g-dn{color:var(--cyan)}.g-up{color:var(--violet)}
+.g-foot div.on{
+  border-color:rgba(0,229,255,.55);
+  box-shadow:0 0 0 1px rgba(0,229,255,.22),0 6px 18px rgba(34,211,238,.14);
+  background:rgba(34,211,238,.06);
+}
+.g-foot div.on.sube{
+  border-color:rgba(167,139,250,.6);
+  box-shadow:0 0 0 1px rgba(167,139,250,.26),0 6px 18px rgba(167,139,250,.16);
+  background:rgba(167,139,250,.06);
+}
+.g-num b.sube{color:var(--violet)}
+.v-est{
+  font-size:13px;color:var(--text-2);text-align:center;margin:12px 0 12px;min-height:20px;
+}
+.v-est i{
+  display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:var(--green);margin-right:8px;
+  box-shadow:0 0 12px rgba(16,185,129,.7);
+  animation:pl 1.3s infinite;vertical-align:middle;
+}
+@keyframes pl{50%{opacity:.3;box-shadow:0 0 4px rgba(16,185,129,.3)}}
+
+/* ---------- aviso de red ---------- */
+.av-actual{
+  font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px;
+  border:1px solid var(--line);background:var(--well);color:var(--text-2);
+  transition:border-color .2s,background .2s,color .2s;
+}
+.av-actual.on{
+  border-color:rgba(245,158,11,.5);
+  background:rgba(245,158,11,.09);
+  color:#fde68a;
+}
+textarea.inp{
+  height:auto;min-height:80px;padding:12px 14px;
+  font-family:inherit;font-size:15px;font-weight:600;resize:vertical;line-height:1.45;
+}
+.cnt{font-size:11.5px;color:var(--muted);text-align:right;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.m-inp{margin:-6px 0 16px}
+
+/* ---------- cobranza ---------- */
+.cob-tot{font-size:13px;color:var(--text-2);margin-bottom:12px}
+.cob-tot b{color:var(--text);font-weight:800;font-variant-numeric:tabular-nums}
+.cob-item{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:12px 0;border-top:1px solid var(--line);cursor:pointer;
+  transition:opacity .15s;
+}
+.cob-item:first-child{border-top:0;padding-top:2px}
+.cob-item:hover{opacity:.85}
+.cob-red{font-family:var(--mono);font-size:14px;color:var(--cyan);font-weight:700}
+.cob-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.c-ok{background:rgba(16,185,129,.13);color:#6ee7b7;border-color:rgba(16,185,129,.42)}
+.c-sin{background:rgba(251,191,36,.13);color:#fde68a;border-color:rgba(251,191,36,.42)}
+.c-susp{background:rgba(248,113,113,.13);color:#fecaca;border-color:rgba(248,113,113,.44)}
+.c-red{background:rgba(167,139,250,.14);color:#ddd6fe;border-color:rgba(167,139,250,.44)}
+
+/* ---------- ventana de progreso de orden ---------- */
+.orden-box{text-align:center}
+.orden-flot{position:fixed;right:14px;bottom:14px;z-index:70;width:min(340px,calc(100vw - 28px));animation:fin .18s ease-out}
+.orden-flot .modal-box{max-width:none;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.orden-logo{display:block;width:56px;height:56px;border-radius:16px;margin:0 auto 12px;box-shadow:0 10px 28px rgba(34,211,238,.3)}
+.orden-box .orden-req{font-family:var(--mono);font-size:13.5px;color:var(--text);margin-bottom:16px}
+.orden-pasos{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px;text-align:left}
+.orden-pasos li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text-3)}
+.orden-pasos li.ok,.orden-pasos li.run{color:var(--text)}
+.orden-pasos li.err{color:#fca5a5}
+.paso-ico{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1.5px solid var(--line-2);color:var(--muted)}
+.orden-pasos li.ok .paso-ico{background:rgba(16,185,129,.18);border-color:#10b981;color:#6ee7b7}
+.orden-pasos li.run .paso-ico{border-color:var(--cyan);color:var(--cyan);animation:pasoPulso 1s ease-in-out infinite}
+.orden-pasos li.err .paso-ico{background:rgba(239,68,68,.16);border-color:#ef4444;color:#fca5a5}
+@keyframes pasoPulso{50%{opacity:.35}}
+.orden-box .orden-msg{font-size:13.5px;color:var(--text-2);min-height:20px;margin-bottom:16px;line-height:1.5}
+.orden-box .orden-msg.ok{color:#6ee7b7}
+.orden-box .orden-msg.err{color:#fca5a5}
+
+/* ---------- encabezado, banner, incidencias y bitácora ---------- */
+.logo-img{display:block;width:42px;height:42px;flex:0 0 auto;border-radius:13px;object-fit:cover;box-shadow:0 8px 24px rgba(34,211,238,.28)}
+.ver{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--muted);-webkit-text-fill-color:var(--muted);background:none;vertical-align:middle;margin-left:4px}
+.banner{border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.08)}
+.ban-tit{font-size:15px;font-weight:800;color:#fde68a;margin-bottom:6px}
+.ban-txt{font-size:13.5px;color:var(--text-2);margin-bottom:10px;line-height:1.5}
+.inc-item{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.inc-item:first-child{border-top:0;padding-top:2px}
+.inc-ico{font-size:18px;line-height:1.3}
+.inc-item b{font-size:14px}
+.inc-det{font-size:12px;color:var(--text-3);font-family:var(--mono);margin-top:2px}
+.inc-ext{font-size:12.5px;color:var(--text-2);margin-top:4px}
+.bit-item{padding:12px 0;border-top:1px solid var(--line)}
+.bit-item:first-child{border-top:0;padding-top:2px}
+.bit-tit{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.bit-tit span{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.bit-item ul{padding-left:18px;font-size:13.5px;color:var(--text-2);line-height:1.55}
+
+/* ---------- resumen de cobranza ---------- */
+.cob-res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.cob-res div{background:var(--well);border:1px solid var(--line);border-radius:11px;padding:9px 8px;text-align:center;min-width:0}
+.cob-res span{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cob-res b{display:block;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cob-res .falta{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.07)}
+.cob-res .falta b{color:#fde68a}
+.cob-res small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.cob-buscar{height:44px;font-size:15px;margin-bottom:12px}
+
+/* ---------- toasts ---------- */
+.toasts{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(18px + env(safe-area-inset-bottom));
+  width:calc(100% - 32px);max-width:420px;z-index:60;
+  display:flex;flex-direction:column;gap:8px;pointer-events:none;
+}
+.toast{
+  display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:12px;
+  background:rgba(17,26,46,.96);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border:1px solid var(--line-2);color:var(--text);
+  font-size:13.5px;font-weight:600;
+  box-shadow:var(--shadow-lg);
+  animation:tin .24s cubic-bezier(.2,.9,.3,1.2);
+}
+.toast i{
+  width:8px;height:8px;border-radius:50%;background:var(--cyan);flex:0 0 auto;
+  box-shadow:0 0 10px currentColor;
+}
+.toast.ok{border-color:rgba(16,185,129,.55)}
+.toast.ok i{background:var(--green)}
+.toast.err{border-color:rgba(239,68,68,.55)}
+.toast.err i{background:var(--red)}
+.toast.out{opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+@keyframes tin{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(3,6,12,.72);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  animation:fin .18s ease-out;
+}
+.modal-box{
+  width:100%;max-width:370px;
+  background:linear-gradient(180deg,rgba(20,26,44,.98),rgba(13,18,30,.98));
+  border:1px solid var(--line-2);border-radius:18px;padding:22px 20px;
+  box-shadow:var(--shadow-lg);
+  animation:pop .2s cubic-bezier(.2,.9,.3,1.15);
+}
+.modal-box h3{font-size:16.5px;font-weight:800;margin-bottom:8px;letter-spacing:-.01em}
+.modal-box p{font-size:13.5px;color:var(--text-2);margin-bottom:18px;line-height:1.5}
+.modal-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-acts .btn{min-height:46px;font-size:14px}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
+
+.spin{
+  width:15px;height:15px;flex:0 0 auto;border-radius:50%;
+  border:2px solid currentColor;border-top-color:transparent;
+  animation:sp .7s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+    /* ---------- secciones plegables (móvil) ---------- */
+    .acc-head-row { display: flex; align-items: center; gap: 10px; }
+    .acc-head {
+      flex: 1 1 auto; min-width: 0; min-height: 44px;
+      display: flex; align-items: center; gap: 10px;
+      background: none; border: 0; padding: 0; color: var(--text);
+      font-family: inherit; text-align: left; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .acc-title {
+      position: relative; padding-left: 12px;
+      font-size: 13.5px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .acc-title::before {
+      content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      width: 3px; height: 16px; border-radius: 2px;
+      background: linear-gradient(180deg, #22d3ee, #a78bfa);
+      box-shadow: 0 0 12px rgba(34, 211, 238, .5);
+    }
+    .acc-res {
+      margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--muted);
+    }
+    .acc-chev {
+      flex: 0 0 auto; font-size: 16px; color: var(--cyan);
+      transition: transform .2s ease;
+    }
+    .acc.is-open .acc-chev { transform: rotate(180deg); }
+    .acc-body { margin-top: 14px; }
+    .acc-head-row .ref { min-height: 44px; }
+      #accNota:empty { display: none; }
+  /* Control de VGA TV (v14) */
+.tv-msg{font-size:13px;line-height:1.5;text-align:center;margin:0;border-radius:var(--r-sm);display:none}
+.tv-msg.show{display:block;padding:9px 12px;margin-top:12px}
+.tv-msg.ok{color:#6ee7b7;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3)}
+.tv-msg.err{color:#fca5a5;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3)}
+/* Cuentas de VGA TV (v15) */
+.tv-bloque{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.tv-enlace{display:grid;gap:10px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="bar"></div>
+
+<main class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img class="logo-img" src="logo-vga.png" alt="VGA Fibra" width="42" height="42">
+      <div>
+        <h1>Panel <span>Fibra</span> <em class="ver">v20</em></h1>
+        <p class="sub" id="sub">Uso interno · ejecución en menos de 1 min</p>
+      </div>
+    </div>
+    <button class="salir hidden" id="salir" type="button">Salir</button>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="card hidden" id="vCargando" aria-live="polite">
+    <h2 class="card-title">Conectando</h2>
+    <p class="nota">Verificando tu clave con el servidor…</p>
+  </section>
+
+  <section class="card" id="vLogin">
+    <h2 class="card-title">Acceso</h2>
+    <label for="clave">Clave de administrador</label>
+    <input class="inp" id="clave" type="password" autocomplete="current-password"
+           spellcheck="false" autocapitalize="off" autocorrect="off">
+    <label class="chk"><input type="checkbox" id="recordar" checked> Recordar en este teléfono</label>
+    <button class="btn b-in" id="entrar" type="button">Entrar</button>
+    <p class="msg" id="msgLogin"></p>
+  </section>
+
+  <!-- PANEL -->
+  <div id="vPanel" class="hidden">
+    <section class="card banner hidden" id="bannerRouter" role="status">
+      <p class="ban-tit">⚠️ Nodo sin respuesta</p>
+      <p class="ban-txt" id="bannerRouterTxt"></p>
+      <p class="ban-txt">Al cliente: verificar el suministro de energía de la zona. En la app, publica el aviso de falla eléctrica con la afectación.</p>
+      <button class="btn b-red" id="btnFalla" type="button">📢 Preparar aviso de falla eléctrica</button>
+    </section>
+
+    <section class="card acc" id="secIncidencias">
+      <button type="button" class="acc-head" data-acc-toggle="secIncidencias" aria-expanded="false">
+        <span class="acc-title">Incidencias</span>
+        <span class="acc-res" id="accIncRes"></span>
+        <span class="acc-chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="acc-body hidden">
+        <label for="incPeriodo">Periodo</label>
+        <select id="incPeriodo"><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option></select>
+        <div id="incLista" style="margin-top:12px"><p class="nota">Cargando…</p></div>
+        <p class="nota">Desconexiones de más de 5 min. Hora aproximada: Mi VGA se sincroniza cada 5 min.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <label for="red">Red del cliente</label>
+      <select id="red"></select>
+      <div class="ficha" id="ficha"></div>
+
+      <div class="acts">
+        <button class="btn b-pago" data-acc="pago" type="button">✅ Registrar pago / reactivar</button>
+        <div class="acts-row">
+          <button class="btn b-red" data-acc="reducir" type="button" title="Reducir a 1 Mbps">🐢 Reducir</button>
+          <button class="btn b-sus" data-acc="suspender" type="button" title="Suspender y mostrar portal de pago">⛔ Suspender</button>
+        </div>
+        <button class="btn b-pago" data-acc="restaurar" type="button" title="Quita la reducción y regresa al plan anterior">🔄 Restaurar plan</button>
+        <label for="perfil">Plan de internet y TV</label>
+        <select id="perfil">
+          <option value="PLAN 30 mbps">Doble Play 30 · 30 Mbps</option>
+          <option value="PLAN 50 mbps">Doble Play 50 · 50 Mbps</option>
+        </select>
+        <button class="btn b-in" data-acc="perfil" type="button">📦 Cambiar plan</button>
+        <div id="boosterBloque">
+          <label for="booster">Booster de velocidad</label>
+          <select id="booster">
+            <option value="BOOSTER 60 mbps">Booster 60 Mbps</option>
+            <option value="BOOSTER 80 mbps">Booster 80 Mbps</option>
+            <option value="BOOSTER 100 mbps">Booster 100 Mbps</option>
+            <option value="BOOSTER 120 mbps">Booster 120 Mbps</option>
+            <option value="BOOSTER 150 mbps">Booster 150 Mbps</option>
+          </select>
+          <button class="btn b-in" data-acc="booster" type="button">⚡ Aplicar booster</button>
+        </div>
+        <p class="nota" id="accNota"></p>
+      </div>
+    </section>
+
+    <section class="card" id="tvCard">
+      <div class="hdr"><h2>Control de VGA TV</h2><button class="ref" id="tvRef" type="button">↻ Actualizar TV</button></div>
+      <div class="ficha" id="tvFicha"><div class="f-nota">Elige una red para ver su TV.</div></div>
+      <p class="tv-msg" id="tvMsg" role="status"></p>
+
+      <div class="acts">
+        <label for="tvOperador">Quién opera (tu nombre, para la bitácora)</label>
+        <input class="inp" id="tvOperador" type="text" maxlength="40" autocomplete="name" placeholder="Tu nombre">
+      </div>
+
+      <div class="tv-bloque hidden" id="tvBloqueCuenta">
+        <div class="acts">
+          <button class="btn b-sus" id="tvEstado" type="button" disabled>⛔ Suspender TV</button>
+        </div>
+      </div>
+
+      <div class="tv-bloque hidden" id="tvBloqueClave">
+        <div class="acts">
+          <label for="tvClave">Cambiar contraseña de TV (mínimo 8 caracteres)</label>
+          <input class="inp" id="tvClave" type="password" maxlength="256" autocomplete="new-password" disabled>
+          <input class="inp" id="tvClave2" type="password" maxlength="256" autocomplete="new-password" placeholder="Repite la contraseña" disabled>
+          <button class="btn b-in" id="tvGuardarClave" type="button" disabled>🔑 Guardar contraseña</button>
+        </div>
+      </div>
+
+      <div class="tv-bloque hidden" id="tvBloqueEnlace">
+        <div class="acts">
+          <label>Enlace de activación</label>
+          <p class="nota">Para que el cliente elija su propia contraseña. Vence en 72 horas y solo sirve una vez.</p>
+          <button class="btn b-in" id="tvEnlaceBtn" type="button" disabled>🔗 Generar enlace</button>
+          <div class="tv-enlace hidden" id="tvEnlaceCaja">
+            <input class="inp" id="tvEnlaceTexto" type="text" readonly>
+            <button class="btn" id="tvCopiar" type="button">📋 Copiar enlace</button>
+            <p class="nota" id="tvEnlaceVence"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tv-bloque">
+        <div class="acts">
+          <label>Internet y TV juntos</label>
+          <div class="acts-row">
+            <button class="btn b-sus" id="tvSuspTodo" type="button" disabled>⛔ Suspender todo</button>
+            <button class="btn b-pago" id="tvRestTodo" type="button" disabled>🔄 Restaurar todo</button>
+          </div>
+          <p class="nota" id="tvNota"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card hidden" id="vivoCard">
+      <div class="hdr"><h2 id="vivoTit">Consumo en vivo</h2><button class="ref" id="vivoCerrar" type="button">✕ Cerrar</button></div>
+      <div class="gauge">
+        <svg viewBox="0 0 200 150" aria-hidden="true">
+          <defs><linearGradient id="gg" x1="20" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#10b981"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+          <path d="M30.7 140A80 80 0 1 1 169.3 140" fill="none" stroke="rgba(148,163,184,.16)" stroke-width="14" stroke-linecap="round"/>
+          <path id="gArc" class="g-arc" d="M30.7 140A80 80 0 1 1 169.3 140" fill="none" stroke="url(#gg)" stroke-width="14"
+                stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+          <text x="30" y="150" fill="#94a3b8" font-size="10" font-weight="700" text-anchor="middle">0</text>
+          <text x="170" y="150" fill="#94a3b8" font-size="10" font-weight="700" text-anchor="middle" id="gMax">50</text>
+        </svg>
+        <div class="g-num"><b id="gNum">0</b><span id="gLbl">Mbps de bajada</span></div>
+      </div>
+      <div class="g-foot">
+        <div id="gBoxDn"><span>Bajada</span><b class="g-dn" id="gDn">0.0</b> <small>Mbps</small></div>
+        <div id="gBoxUp" class="sube"><span>Subida</span><b class="g-up" id="gUp">0.0</b> <small>Mbps</small></div>
+      </div>
+      <p class="v-est" id="vivoEst"></p>
+      <button class="btn ghost hidden" id="vivoOtra" type="button">↻ Medir otra vez</button>
+    </section>
+
+    <section class="card acc" id="secCobranza">
+      <button type="button" class="acc-head" data-acc-toggle="secCobranza" aria-expanded="false">
+        <span class="acc-title">Cobranza</span>
+        <span class="acc-res" id="accCobRes"></span>
+        <span class="acc-chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="acc-body hidden">
+      <p class="cob-tot">Periodo <b id="cobPeriodo">—</b> · Morosos sin pago: <b id="nMorosos">0</b></p>
+      <div class="cob-res">
+        <div><span>Esperado</span><b id="cobEsp">$0</b></div>
+        <div><span>Cobrado</span><b id="cobCob">$0</b></div>
+        <div class="falta"><span>Falta</span><b id="cobFal">$0</b><small id="cobFalN"></small></div>
+      </div>
+      <p class="cob-tot" id="cobReco"></p>
+      <input class="inp cob-buscar" id="cobBuscar" type="search" placeholder="Buscar red, ej. VGA12" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="tabs" id="cobTabs">
+        <button class="tab on" data-cf="todos" type="button">Todos <b></b></button>
+        <button class="tab" data-cf="sin" type="button">Sin pagar <b></b></button>
+        <button class="tab" data-cf="pagados" type="button">Pagados <b></b></button>
+        <button class="tab" data-cf="susp" type="button">Suspendidos <b></b></button>
+      </div>
+      <div id="cobLista"><p class="nota">Cargando…</p></div>
+      <button class="btn b-red" id="btnMorosos" type="button" style="margin-top:12px">📋 Marcar morosos</button>
+      <p class="nota">Solo marca; el corte es el día 30. Úsalo del día 20 al 29.</p>
+      </div>
+    </section>
+
+    <section class="card acc" id="secAviso">
+      <button type="button" class="acc-head" data-acc-toggle="secAviso" aria-expanded="false">
+        <span class="acc-title">Aviso de red</span>
+        <span class="acc-res" id="accAvRes"></span>
+        <span class="acc-chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="acc-body hidden">
+      <div class="av-actual" id="avActual">Cargando…</div>
+      <div class="acts-row" style="margin-bottom:10px">
+        <div><label for="avEstado">Tipo</label>
+          <select id="avEstado" style="font-family:inherit;font-size:15px"><option>Incidencia</option><option>Mantenimiento</option></select></div>
+        <div><label for="avZona">Zona</label>
+          <input class="inp" id="avZona" maxlength="60" placeholder="El Zapote" style="font-family:inherit;font-size:15px"></div>
+      </div>
+      <label for="avTexto">Mensaje (lo ven en tu app y en Mi VGA)</label>
+      <textarea class="inp" id="avTexto" maxlength="120" placeholder="Ej. Corte de luz en El Zapote, trabajando para restablecer"></textarea>
+      <div class="cnt" id="avCnt">0 / 120</div>
+      <div class="acts-row">
+        <button class="btn ghost" id="avQuitar" type="button">Quitar aviso</button>
+        <button class="btn b-red" id="avPublicar" type="button">📢 Publicar</button>
+      </div>
+      </div>
+    </section>
+
+    <section class="card acc" id="secOrdenes">
+      <div class="acc-head-row">
+        <button type="button" class="acc-head" data-acc-toggle="secOrdenes" aria-expanded="false">
+          <span class="acc-title">Órdenes</span>
+          <span class="acc-res" id="accOrdRes"></span>
+          <span class="acc-chev" aria-hidden="true">▾</span>
+        </button>
+        <button class="ref" id="ref" type="button">↻ Actualizar</button>
+      </div>
+
+      <div class="acc-body hidden">
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-f="todas" type="button">Todas <b></b></button>
+        <button class="tab" data-f="curso" type="button">En curso <b></b></button>
+        <button class="tab" data-f="listas" type="button">Ejecutadas <b></b></button>
+        <button class="tab" data-f="problemas" type="button">Problemas <b></b></button>
+      </div>
+
+      <div id="lista"><p class="nota">Cargando…</p></div>
+      </div>
+    </section>
+
+    <section class="card acc" id="secBitacora">
+      <button type="button" class="acc-head" data-acc-toggle="secBitacora" aria-expanded="false">
+        <span class="acc-title">Bitácora</span>
+        <span class="acc-res">v20</span>
+        <span class="acc-chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="acc-body hidden">
+        <p class="nota" id="bitApi" style="text-align:left">Revisando la API…</p>
+        <div id="bitLista"></div>
+      </div>
+    </section>
+
+    <p class="nota">VGA00 y VGA24 solo admiten cambio de plan: no entran a cobranza, no se reducen, suspenden ni marcan.</p>
+  </div>
+</main>
+
+<div class="orden-flot hidden" id="ordenModal" role="status" aria-live="polite" aria-labelledby="oTitulo">
+  <div class="modal-box orden-box">
+    <img class="orden-logo" src="logo-vga.png" alt="VGA Fibra" width="56" height="56">
+    <h3 id="oTitulo">Orden en proceso</h3>
+    <p class="orden-req" id="oReq"></p>
+    <ol class="orden-pasos" id="oPasos"></ol>
+    <p class="orden-msg" id="oMsg"></p>
+    <div class="modal-acts" style="grid-template-columns:1fr">
+      <button class="btn ghost" id="oCerrar" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitulo">
+  <div class="modal-box">
+    <h3 id="mTitulo">Confirmar</h3>
+    <p id="mTexto"></p>
+    <input class="inp m-inp hidden" id="mInput" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="modal-acts">
+      <button class="btn ghost" id="mNo" type="button">Cancelar</button>
+      <button class="btn b-pago" id="mSi" type="button">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Pega aquí la URL /exec de tu "VGA Router API" (no es secreta). */
+  var API = "https://script.google.com/macros/s/AKfycbxNM_1zgX9L_erkDksznUhppuwjl1OFuf1XA1NjQMyEk4TVac5ng4haCQbAeyM5aVqo/exec";
+
+  var PANEL_VERSION = 'v20';
+  var API_ESPERADA  = 'VGA-API v13-TV';
+
+  /* Planes comerciales (v16): el plan de internet y el paquete de TV cambian juntos. */
+  var PAQUETE_DE_PLAN = { 'PLAN 30 mbps': 'doble_play', 'PLAN 50 mbps': 'doble_plus' };
+  var ETIQUETA_PLAN = { 'PLAN 30 mbps': 'Doble Play 30 (30 Mbps + TV)', 'PLAN 50 mbps': 'Doble Play 50 (50 Mbps + TV)' };
+
+  function etiquetaPlan(v) {
+    if (ETIQUETA_PLAN[v]) return ETIQUETA_PLAN[v];
+    if (/^BOOSTER /.test(v)) return 'Booster ' + v.replace('BOOSTER ', '').replace(' mbps', ' Mbps');
+    return v;
+  }
+
+  /* Contraseña al azar para la cuenta nueva de TV: nadie la ve; el cliente elige la suya con el enlace. */
+  function claveAleatoria() {
+    var letras = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', bytes = new Uint32Array(16), out = '';
+    crypto.getRandomValues(bytes);
+    for (var i = 0; i < 16; i++) out += letras[bytes[i] % letras.length];
+    return out;
+  }
+
+  /* Plan comercial: el internet y la TV cambian juntos.
+   * Sin cuenta de TV: la crea sola (red@vga) y genera el enlace. Con cuenta: cambia su paquete si hace falta.
+   * Si la TV falla, el internet no se toca. Si solo falla el enlace, el internet sí cambia. */
+  function planCompleto(red, plan, btn, c) {
+    var paq = PAQUETE_DE_PLAN[plan];
+    if (tv.cargando || (!tv.datos && tv.error)) { toast('Espera a que cargue la TV de ' + red + ' y vuelve a intentar.', 'err'); return Promise.resolve(false); }
+    var op = tvOperador();
+    if (!op) return Promise.resolve(false);
+    var pasoTv;
+    if (!tv.datos) {
+      pasoTv = tvEnviar({ accion: 'tv_crear', red: red, operador: op, paquete: paq, password: claveAleatoria(), nombre: '' }, btn, 'Creando TV…',
+        'Cuenta de TV ' + red.toLowerCase() + '@vga creada en ' + PAQUETES_TV[paq] + '.')
+        .then(function (ok) {
+          if (!ok) return false;
+          return tvEnviar({ accion: 'tv_enlace', red: red, operador: op }, btn, 'Generando enlace…',
+            'Enlace de activación generado para ' + red + '.',
+            function (res) { if (res && res.enlace) tv.enlace = { red: red, url: PORTAL_ACTIVAR + '#t=' + res.enlace.token, vence: res.enlace.expira }; })
+            .then(function () { return true; });
+        });
+    } else if (tv.datos.paquete === paq) {
+      pasoTv = Promise.resolve(true);
+    } else {
+      pasoTv = tvEnviar({ accion: 'tv_paquete', red: red, paquete: paq, operador: op }, btn, 'Cambiando TV…',
+        'TV de ' + red + ' cambiada a ' + PAQUETES_TV[paq] + '.');
+    }
+    return pasoTv.then(function (ok) {
+      if (!ok) return false;
+      return enviar({ accion: 'crear', red: red, tipo: 'perfil', plan: plan }, btn, 'Enviando…')
+        .then(function (ok2) { if (ok2) toast(c.ok.replace('{R}', red), 'ok'); return ok2; });
+    });
+  }
+  var LATIDO_MIN    = 3;   // el router pide órdenes cada minuto: más de 3 min sin pedirlas = nodo sin respuesta
+  var DESC_MIN      = 5;   // desconexiones de menos de 5 min no se muestran
+
+  var REFRESCO  = 20000;
+  var TIMEOUT   = 25000;
+  var CLAVE_KEY = 'vgaPanelClave';
+  var NOMBRES   = { pago: 'Pago / reactivar', reducir: 'Reducir a 1 Mbps', suspender: 'Suspender', restaurar: 'Restaurar plan', perfil: 'Cambiar plan', aviso: 'Aviso de red', vivo: 'Medición en vivo' };
+  var EXCLUIR   = { VGA00: 1, VGA24: 1 };        // fuera de cobranza
+  var SOLO_PERFIL = { VGA00: 1, VGA24: 1 };      // solo admiten cambio de plan (no se marcan ni reducen)
+
+  var $  = function (id) { return document.getElementById(id); };
+  var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
+
+  var state = { clave: '', ordenes: [], clientes: {}, aviso: null, filtro: 'todas', ocupado: false, ultima: null, timer: null,
+                periodo: '', morosos: [], cobFiltro: 'todos' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function hora(d) {
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function guardarClave(k) { try { localStorage.setItem(CLAVE_KEY, k); } catch (e) {} }
+  function leerClave()     { try { return localStorage.getItem(CLAVE_KEY) || ''; } catch (e) { return ''; } }
+  function borrarClave()   { try { localStorage.removeItem(CLAVE_KEY); } catch (e) {} }
+
+  /* Mensaje según la causa: teléfono sin internet, servidor que no responde o error de red */
+  function mensajeError(err) {
+    if (navigator.onLine === false) return 'Sin internet en este teléfono. Revisa tu WiFi o tus datos y toca Actualizar.';
+    if (err && err.name === 'AbortError') return 'El servidor no respondió a tiempo. Revisa tu internet y toca Actualizar.';
+    return 'No hay conexión con el servidor. Revisa tu internet y toca Actualizar.';
+  }
+
+  /* Incidencias: las desconexiones de menos de DESC_MIN no se muestran; las caídas del nodo y los avisos sí */
+  function incVisibles(incs, periodo, ahora) {
+    var hoy = new Date(ahora); hoy.setHours(0, 0, 0, 0);
+    var desde = periodo === 'hoy' ? hoy.getTime() : ahora - 7 * 24 * 3600 * 1000;
+    return (incs || []).filter(function (x) {
+      if (x.inicio < desde) return false;
+      if (x.tipo === 'desconexion' && ((x.fin || ahora) - x.inicio) < DESC_MIN * 60000) return false;
+      return true;
+    });
+  }
+  function horaCorta(ms) { return new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); }
+  function incTexto(x, ahora) {
+    var fin = x.fin || 0, dur = Math.round(((fin || ahora) - x.inicio) / 60000);
+    var cuando = new Date(x.inicio).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit' });
+    var rango = horaCorta(x.inicio) + ' → ' + (fin ? horaCorta(fin) : 'sigue');
+    if (x.tipo === 'router') return { ico: '🔌', tit: 'Nodo sin respuesta', det: cuando + ' · ' + rango + ' · ' + dur + ' min', ext: 'Posible corte de luz o de internet en el nodo.' };
+    if (x.tipo === 'aviso') return { ico: '📢', tit: 'Aviso publicado', det: cuando + ' · ' + horaCorta(x.inicio), ext: x.detalle || '(se quitó el aviso)' };
+    return { ico: '📴', tit: x.red + ' sin conexión', det: cuando + ' · ' + rango + ' · ' + dur + ' min' + (fin ? '' : ' (en curso)'), ext: '' };
+  }
+  function pintarIncidencias() {
+    var ahora = Date.now(), lista = incVisibles(state.incidencias, $('incPeriodo').value, ahora);
+    var hoyN = incVisibles(state.incidencias, 'hoy', ahora).length;
+    $('accIncRes').textContent = hoyN ? hoyN + ' hoy' : 'Sin incidencias hoy';
+    $('incLista').innerHTML = lista.length ? lista.map(function (x) {
+      var t = incTexto(x, ahora);
+      return '<div class="inc-item"><span class="inc-ico">' + t.ico + '</span><div><b>' + esc(t.tit) + '</b>' +
+        '<div class="inc-det">' + esc(t.det) + '</div>' + (t.ext ? '<div class="inc-ext">' + esc(t.ext) + '</div>' : '') + '</div></div>';
+    }).join('') : '<p class="nota">Sin incidencias en este periodo.</p>';
+  }
+
+  /* Banner: el router no pidió órdenes en LATIDO_MIN minutos */
+  function routerCaido(ahora) { return !!state.routerUltimo && ahora - state.routerUltimo > LATIDO_MIN * 60000; }
+  function pintarBanner() {
+    var caido = routerCaido(Date.now());
+    $('bannerRouter').classList.toggle('hidden', !caido);
+    if (caido) $('bannerRouterTxt').textContent = 'El router no responde desde ' + horaCorta(state.routerUltimo) + '. Posible corte de luz o de internet en el nodo.';
+  }
+
+  /* Bitácora: cada versión del panel y lo que cambió */
+  var BITACORA = [
+    { v: '20', fecha: '10/12/2026', api: 'v13-TV', cambios: [
+      'La ventana de la orden es pequeña, en la esquina, y no tapa el panel: puedes seguir usando la pantalla mientras espera.',
+      'Funciona con el Apps Script v16 (la API sigue en v13-TV).'
+    ] },
+    { v: '19', fecha: '10/12/2026', api: 'v13-TV', cambios: [
+      'Un cliente con un plan que ya no se vende no muestra un Doble Play por defecto: hay que elegir uno.',
+      'Al cambiar a Doble Play, "Quién opera" se pide antes de confirmar.',
+      'Usa el mismo Apps Script v15 que la v16, la v17 y la v18.'
+    ] },
+    { v: '18', fecha: '10/12/2026', api: 'v13-TV', cambios: [
+      'Se quitó el bloque Crear cuenta de TV y el selector de paquete de TV: la TV sigue al plan.',
+      'Si la red no tiene cuenta de TV, al cambiarla a Doble Play el panel la crea sola y genera el enlace de activación.',
+      'Usa el mismo Apps Script v15 que la v16 y la v17.'
+    ] },
+    { v: '17', fecha: '10/12/2026', api: 'v13-TV', cambios: [
+      'El booster lo pueden contratar todos los clientes, no solo las casas de nodo.',
+      'Mismos escalones: 60, 80, 100, 120 y 150 Mbps.',
+      'Usa el mismo Apps Script v15 que la v16.'
+    ] },
+    { v: '16', fecha: '10/12/2026', api: 'v13-TV', cambios: [
+      'Plan de internet y TV en un solo cambio: Doble Play 30 (30 Mbps + TV) y Doble Play 50 (50 Mbps + TV). Si la TV no cambia, el internet tampoco.',
+      'Boosters de velocidad escalonados de 60 a 150 Mbps.',
+      'Se quitó el selector anterior de velocidad (PLAN 20, 40, 60, 80 y MAX).',
+      'Requiere el Apps Script v15 y que el router tenga los perfiles PLAN 30 mbps, PLAN 50 mbps y BOOSTER 60 a 150 mbps.'
+    ] },
+    { v: '15', fecha: '10/12/2026', api: 'v13-TV', cambios: [
+      'Cuentas de VGA TV desde el panel: crear cuenta, cambiar contraseña y generar enlace de activación (lo que antes hacía el CRM).',
+      'Campo “Quién opera” en la tarjeta de TV: queda en la bitácora de cada cambio de TV.',
+      'Paquetes de TV con los mismos nombres del CRM: Doble Play 30 y Doble Play 50.',
+      'Requiere la API v13-TV (Apps Script v14 con TV_ADMIN_KEY).'
+    ] },
+    { v: '14', fecha: '10/12/2026', api: 'v12-TV', cambios: [
+      'Tarjeta “Control de VGA TV” en el detalle de cada red: usuario, paquete, estado y si tiene contraseña.',
+      'Desde la tarjeta: guardar el paquete de TV, suspender o activar la TV, y suspender o restaurar internet y TV juntos.',
+      'Cada acción muestra si salió bien o qué falló, y vuelve a leer la TV desde el servidor.',
+      'Requiere la API v12-TV (Apps Script v13 con TV_PANEL_KEY).'
+    ] },
+    { v: '13', fecha: '05/12/2026', api: 'v11', cambios: [
+      'Al mandar una orden aparece una ventana con el logo, la petición y tres pasos: enviada, tomada por el router y aplicada en la red.',
+      'Si el router no toma la orden en 90 segundos, la ventana lo avisa. Puedes cerrarla: la orden sigue su curso.'
+    ]},
+    { v: '12', fecha: '05/12/2026', api: 'v11', cambios: [
+      'Sección Incidencias: caídas del nodo, desconexiones de clientes de más de 5 min y avisos publicados. Filtro Hoy o Últimos 7 días.',
+      'Aviso cuando el router no responde, con botón para preparar el aviso de falla eléctrica.',
+      'Mensajes claros cuando el teléfono no tiene internet o el servidor no responde.',
+      'Logo nuevo en el encabezado, versión visible y esta bitácora.'
+    ]},
+    { v: '11', fecha: '05/12/2026', api: 'v10', cambios: [
+      'Medición en vivo también para VGA00 y VGA24.',
+      'El selector de cambio de plan sigue a la red que eliges.'
+    ]},
+    { v: '10', fecha: '05/12/2026', api: 'v9', cambios: [
+      'Botón de medición apagado en VGA00 y VGA24 (se habilitó en la v11).'
+    ]},
+    { v: '9', fecha: '05/12/2026', api: 'v9', cambios: [
+      'Selector de redes tomado de Mi VGA, sin las redes deshabilitadas.',
+      'Resumen de cobranza: esperado, cobrado, falta y reconexión, con buscador por red.',
+      'Cada orden lleva su propio estado: si el router la marca con error, se muestra el motivo.',
+      'La clave viaja en el cuerpo de la petición (POST), no en la URL.'
+    ]},
+    { v: '8', fecha: '05/12/2026', api: 'v8', cambios: [
+      'Cambiar plan y Restaurar plan desde el panel.',
+      'Velocidad actual en la ficha de cada red.',
+      'VGA00 y VGA24 solo admiten cambio de plan.',
+      'Se quitó el cobro que salía en VGA25.'
+    ]},
+    { v: '1–7', fecha: '', api: 'v7', cambios: [
+      'Diseño nuevo, sesión que no se cae al recargar, secciones plegables para móvil y botones según el estado de la red.'
+    ]}
+  ];
+  function pintarBitacora() {
+    $('bitLista').innerHTML = BITACORA.map(function (b) {
+      return '<div class="bit-item"><div class="bit-tit"><b>Panel v' + esc(b.v) + '</b><span>' +
+        esc(b.fecha ? b.fecha + ' · ' : '') + 'API ' + esc(b.api) + '</span></div><ul>' +
+        b.cambios.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></div>';
+    }).join('');
+  }
+  /* Revisa qué versión de la API está publicada: si no es la esperada, el Apps Script no se actualizó */
+  function versionApi() {
+    fetch(API + '?action=version', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      t = String(t || '').trim();
+      $('bitApi').textContent = t === API_ESPERADA ? 'API en uso: ' + t + ' ✓' :
+        'API en uso: ' + (t || 'desconocida') + '. Este panel espera ' + API_ESPERADA + ': publica la nueva versión del Apps Script.';
+    }).catch(function () { $('bitApi').textContent = 'No pude revisar la versión de la API.'; });
+  }
+
+  function setSub(texto, esError) {
+    var el = $('sub');
+    el.textContent = texto;
+    el.classList.toggle('err', !!esError);
+  }
+
+  function toast(texto, tipo) {
+    var el = document.createElement('div');
+    el.className = 'toast ' + (tipo || 'info');
+    el.innerHTML = '<i></i><span>' + esc(texto) + '</span>';
+    $('toasts').appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, 3200);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3700);
+  }
+
+  var resolverConfirm = null;
+
+  function confirmar(titulo, texto, peligro, etiqueta, exigir) {
+    return new Promise(function (resolve) {
+      resolverConfirm = resolve;
+      $('mTitulo').textContent = titulo;
+      $('mTexto').textContent  = texto;
+      $('mSi').className       = 'btn ' + (peligro ? 'b-sus' : 'b-pago');
+      $('mSi').textContent     = etiqueta || 'Confirmar';
+      var inp = $('mInput');
+      if (exigir) {
+        inp.value = ''; inp.placeholder = 'Escribe ' + exigir;
+        inp.classList.remove('hidden');
+        $('mSi').disabled = true;
+        inp.oninput = function () { $('mSi').disabled = inp.value.trim().toUpperCase() !== exigir; };
+      } else {
+        inp.classList.add('hidden'); inp.oninput = null; $('mSi').disabled = false;
+      }
+      $('modal').classList.remove('hidden');
+      setTimeout(function () { try { (exigir ? inp : $('mSi')).focus(); } catch (e) {} }, 60);
+    });
+  }
+  function cerrarConfirm(v) {
+    $('modal').classList.add('hidden');
+    var r = resolverConfirm;
+    resolverConfirm = null;
+    if (r) r(v);
+  }
+  $('mSi').onclick = function () { if (!$('mSi').disabled) cerrarConfirm(true); };
+  $('mInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !$('mSi').disabled) cerrarConfirm(true); });
+  $('mNo').onclick = function () { cerrarConfirm(false); };
+  $('modal').onclick = function (e) { if (e.target === $('modal')) cerrarConfirm(false); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('modal').classList.contains('hidden')) cerrarConfirm(false);
+  });
+
+  /* Redes activas: las que trae Mi VGA y no están deshabilitadas */
+  function redesActivas() {
+    return Object.keys(state.clientes).filter(function (r) {
+      return /^VGA\d{2}$/.test(r) && !state.clientes[r].deshabilitado;
+    }).sort();
+  }
+
+  /* Llena el selector con las redes activas y conserva la que estaba elegida */
+  function llenarRedes() {
+    var sel = $('red'), anterior = sel.value, redes = redesActivas();
+    var frag = document.createDocumentFragment();
+    redes.forEach(function (r) {
+      var o = document.createElement('option');
+      o.value = r; o.textContent = r;
+      frag.appendChild(o);
+    });
+    sel.innerHTML = '';
+    sel.appendChild(frag);
+    if (redes.indexOf(anterior) >= 0) sel.value = anterior;
+    if (sel.value !== anterior) ponerPerfil(); // la red cambió: el selector de plan sigue a la red nueva
+  }
+
+  function api(datos) {
+    var params = { clave: state.clave };
+    for (var k in datos) if (Object.prototype.hasOwnProperty.call(datos, k)) params[k] = datos[k];
+
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT);
+
+    /* POST: la clave viaja en el cuerpo, no en la URL. text/plain evita el preflight de CORS. */
+    return fetch(API, { method: 'POST', cache: 'no-store', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(params), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) {
+        return r.text().then(function (txt) {
+          try { return JSON.parse(txt); }
+          catch (e) {
+            var limpio = txt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+            throw new Error('Respuesta no válida (HTTP ' + r.status + ')' + (limpio ? ': ' + limpio : ''));
+          }
+        });
+      })
+      .then(
+        function (d) { clearTimeout(t); return d; },
+        function (e) { clearTimeout(t); throw e; }
+      );
+  }
+
+  function mostrarPanel(v) {
+    if (v) tvCargar($('red').value);
+    $('vCargando').classList.add('hidden');
+    $('vLogin').classList.toggle('hidden', v);
+    $('vPanel').classList.toggle('hidden', !v);
+    $('salir').classList.toggle('hidden', !v);
+    if (!v) setSub('Uso interno · ejecución en menos de 1 min');
+  }
+
+  function botonCargando(btn, cargando, texto) {
+    if (!btn) return;
+    if (cargando) {
+      if (!btn.dataset.orig) btn.dataset.orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spin"></span>' + esc(texto || 'Enviando…');
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.orig) { btn.innerHTML = btn.dataset.orig; delete btn.dataset.orig; }
+    }
+  }
+
+  function accionesBloqueadas(v) {
+    if (v) $$('[data-acc]').forEach(function (b) { b.disabled = true; });
+    else pintarAcciones();
+  }
+
+  function aplicar(res) {
+    state.ordenes  = res.ordenes || [];
+    state.clientes = res.clientes || {};
+    aplicarPendientes();
+    llenarRedes();
+    state.aviso    = res.aviso || null;
+    state.periodo  = res.periodo || '';
+    state.morosos  = res.morosos || [];
+    state.incidencias  = res.incidencias || [];
+    state.routerUltimo = res.router_ultimo || 0;
+    state.ultima   = new Date();
+    pintarFicha();
+    pintarAviso();
+    pintarCobranza();
+    pintarIncidencias();
+    pintarBanner();
+    pintarOrden();
+  }
+
+  function dinero(n) { return '$' + Number(n || 0).toLocaleString('es-MX'); }
+
+  function claseEstatus(e) {
+    e = String(e || '').toLowerCase();
+    if (e.indexOf('vencido') === 0) return 'debe';
+    if (e.indexOf('pendiente') === 0) return 'pend';
+    return 'ok';
+  }
+
+  /* Estado pendiente: lo que se acaba de ordenar, mientras el sync de Mi VGA (cada 5 min) lo alcanza */
+  var PENDIENTE = {};
+  var VENTANA_PENDIENTE = 10 * 60 * 1000;
+
+  function cumplePendiente(c, p) {
+    if (p.tipo === 'reducir') return esReducido(c);
+    if (p.tipo === 'suspender') return esSuspendido(c);
+    if (p.tipo === 'perfil') return String(c.perfil || '') === p.plan;
+    return !esReducido(c) && !esSuspendido(c);
+  }
+
+  function textoPendiente(p) {
+    if (p.tipo === 'reducir') return 'PLAN REDUCIDO';
+    if (p.tipo === 'suspender') return 'PLAN SUSPENDIDO';
+    if (p.tipo === 'perfil') return p.plan;
+    if (p.tipo === 'restaurar') return 'RESTAURANDO';
+    return 'REACTIVADO';
+  }
+
+  function ordenPorId(id) {
+    for (var i = 0; i < state.ordenes.length; i++) if (state.ordenes[i].id === id) return state.ordenes[i];
+    return null;
+  }
+
+  /* Si el router dejó la orden en error, vencida o cancelada, el estado temporal se quita: no tapa el resultado */
+  function aplicarPendientes() {
+    var ahora = Date.now();
+    Object.keys(PENDIENTE).forEach(function (red) {
+      var p = PENDIENTE[red], c = state.clientes[red], o = p.id ? ordenPorId(p.id) : null;
+      if (o && (o.estado === 'error' || o.estado === 'vencida' || o.estado === 'cancelada')) {
+        delete PENDIENTE[red];
+        if (o.estado !== 'cancelada') toast('No se aplicó en ' + red + ': ' + (o.resultado || o.estado), 'err');
+        return;
+      }
+      if (!c || ahora - p.t > VENTANA_PENDIENTE || cumplePendiente(c, p)) { delete PENDIENTE[red]; return; }
+      c.perfil = textoPendiente(p);
+    });
+  }
+
+  /* Habilita o deshabilita las acciones según el estado actual de la red */
+  function pintarAcciones() {
+    var red = $('red').value, c = state.clientes[red] || {};
+    var susp = esSuspendido(c), redu = esReducido(c), solo = !!SOLO_PERFIL[red], nota = '';
+    if (solo) nota = red + ' solo admite cambio de plan y medición en vivo: no se reduce, suspende ni marca.';
+    else if (susp) nota = 'Esta red está suspendida: para reactivarla, registra el pago.';
+    else if (redu) nota = 'Esta red está reducida a 1 Mbps. Puedes restaurarla o cambiarle el plan.';
+    $$('[data-acc]').forEach(function (b) {
+      var tipo = b.getAttribute('data-acc'), off = false;
+      if (tipo === 'perfil') off = susp;
+      else if (solo) off = true;
+      else if (tipo === 'reducir') off = susp || redu;
+      else if (tipo === 'suspender') off = susp;
+      else if (tipo === 'restaurar') off = !redu;
+      b.disabled = off;
+    });
+    $('perfil').disabled = susp;
+    $('accNota').textContent = nota;
+  }
+
+  /* Muestra en el selector el perfil que la red tiene ahora */
+  function ponerPerfil() {
+    var red = $('red').value;
+    var c = state.clientes[red] || {};
+    var sel = $('perfil');
+    sel.selectedIndex = -1;
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === c.perfil) { sel.selectedIndex = i; break; }
+    }
+  }
+
+  function pintarFicha() {
+    pintarAcciones();
+    var red = $('red').value, c = state.clientes[red], el = $('ficha');
+    if (!c) { el.innerHTML = '<div class="f-nota">Sin datos de ' + esc(red) + ' en la pestaña “Clientes”.</div>'; return; }
+    var ult = null;
+    for (var i = 0; i < state.ordenes.length; i++) { if (state.ordenes[i].red === red) { ult = state.ordenes[i]; break; } }
+    var men = c.mensualidad !== '' && c.mensualidad != null ? (String(c.mensualidad).charAt(0) === '$' ? c.mensualidad : dinero(c.mensualidad)) : '—';
+    var con = c.en_linea === undefined ? '' :
+      '<div class="f-ult">' + (c.en_linea ? '🟢 En línea' : '🔴 Desconectado') + (c.uptime ? ' · ' + esc(c.uptime) : '') + (c.sync ? ' · sync ' + esc(c.sync) : '') + '</div>';
+    el.innerHTML =
+      '<div class="f-cel"><span>Plan</span><b>' + esc(c.plan) + '</b></div>' +
+      '<div class="f-cel"><span>Velocidad ahora</span><b>' + esc(c.perfil || '—') + '</b></div>' +
+      '<div class="f-cel"><span>Mensualidad</span><b>' + esc(men) + '</b></div>' +
+      '<div class="f-cel ' + claseEstatus(c.estatus) + '"><span>Estatus de pago</span><b>' + esc(c.estatus) + '</b></div>' +
+      '<div class="f-cel"><span>Periodo pagado</span><b>' + esc(c.periodo || '—') + '</b></div>' +
+      con +
+      (c.nota ? '<div class="f-nota">📝 ' + esc(c.nota) + '</div>' : '') +
+      (cobrarTxt(c, red) ? '<div class="f-nota">💰 ' + esc(cobrarTxt(c, red)) + '</div>' : '') +
+      '<button class="btn b-vivo" id="btnVivo" type="button">📈 Ver consumo en vivo</button>' +
+      (ult ? '<div class="f-ult">Última orden: ' + esc(NOMBRES[ult.accion] || ult.accion) + ' · ' + esc(ult.estado) + ' · ' + esc(ult.creada) + '</div>' : '');
+  }
+
+  function pintarAviso() {
+    var el = $('avActual'), a = state.aviso;
+    var activo = a && a.estado && a.estado !== 'Normal';
+    el.classList.toggle('on', !!activo);
+    $('accAvRes').textContent = a ? (activo ? a.estado : 'Normal') : '';
+    if (!a) { el.textContent = '—'; return; }
+    el.textContent = (activo ? a.estado + (a.zona ? ' · ' + a.zona : '') + ': “' + a.mensaje + '”' : 'Normal: “' + a.mensaje + '”') +
+      (a.actualizado ? '  (' + a.actualizado + ')' : '');
+  }
+
+  var SIN_COBRO = { VGA00: 1, VGA24: 1, VGA25: 1 };
+  var RECONEXION = 50;
+
+  function montoMensual(c) { return Number(String(c.mensualidad || '').replace(/[^0-9.]/g, '')) || 0; }
+  function esSuspendido(c) { return /SUSPENDIDO/i.test(String(c.perfil || '')); }
+  function esReducido(c)   { return /REDUCIDO/i.test(String(c.perfil || '')); }
+
+  function cobrarTxt(c, red) {
+    if (!c || c.pagado || SIN_COBRO[red]) return '';
+    var m = montoMensual(c);
+    if (!m) return '';
+    return esSuspendido(c) ? 'Cobrar ' + dinero(m) + ' + ' + dinero(RECONEXION) + ' de reconexión' : 'Cobrar ' + dinero(m);
+  }
+
+  /* Resumen del mes: esperado, cobrado y lo que falta. La reconexión de las suspendidas sin pagar va aparte */
+  function pintarResumen(items) {
+    var r = { esperado: 0, cobrado: 0, falta: 0, nFalta: 0, nSusp: 0 };
+    items.forEach(function (it) {
+      var m = montoMensual(it.c);
+      r.esperado += m;
+      if (it.pagado) { r.cobrado += m; return; }
+      r.falta += m; r.nFalta++;
+      if (it.susp) r.nSusp++;
+    });
+    var reco = r.nSusp * RECONEXION;
+    $('cobEsp').textContent = dinero(r.esperado);
+    $('cobCob').textContent = dinero(r.cobrado);
+    $('cobFal').textContent = dinero(r.falta);
+    $('cobFalN').textContent = r.nFalta + (r.nFalta === 1 ? ' red' : ' redes');
+    $('cobReco').textContent = r.nSusp
+      ? 'Reconexión: ' + dinero(reco) + ' (' + r.nSusp + (r.nSusp === 1 ? ' red suspendida' : ' redes suspendidas') + ' sin pagar). Total por cobrar: ' + dinero(r.falta + reco) + '.'
+      : 'Total por cobrar: ' + dinero(r.falta) + '.';
+  }
+
+  function pintarCobranza() {
+    var redes = redesActivas().filter(function (r) { return !EXCLUIR[r] && !SIN_COBRO[r]; });
+    var items = redes.map(function (r) {
+      var c = state.clientes[r];
+      return { red: r, c: c, pagado: !!c.pagado, susp: esSuspendido(c) };
+    });
+    pintarResumen(items);
+    var cuenta = { todos: items.length, sin: 0, pagados: 0, susp: 0 };
+    items.forEach(function (it) {
+      if (it.pagado) cuenta.pagados++; else cuenta.sin++;
+      if (it.susp) cuenta.susp++;
+    });
+    $$('#cobTabs .tab').forEach(function (t) {
+      t.querySelector('b').textContent = cuenta[t.getAttribute('data-cf')] || '';
+    });
+    var f = state.cobFiltro, q = $('cobBuscar').value.trim().toUpperCase();
+    var lista = items.filter(function (it) {
+      if (q && it.red.indexOf(q) < 0) return false;
+      if (f === 'sin') return !it.pagado;
+      if (f === 'pagados') return it.pagado;
+      if (f === 'susp') return it.susp;
+      return true;
+    });
+    var cont = $('cobLista');
+    if (!items.length) cont.innerHTML = '<p class="nota">Sin clientes cargados todavía.</p>';
+    else if (!lista.length) cont.innerHTML = '<p class="nota">Nadie en este filtro.</p>';
+    else cont.innerHTML = lista.map(function (it) {
+      var chip, cls;
+      if (it.pagado)             { chip = 'Pagó' + (it.c.pago_fecha ? ' ' + it.c.pago_fecha : ''); cls = 'c-ok'; }
+      else if (it.susp)          { chip = 'Suspendido'; cls = 'c-susp'; }
+      else if (esReducido(it.c)) { chip = 'Reducido'; cls = 'c-red'; }
+      else                       { chip = 'Sin pagar'; cls = 'c-sin'; }
+      var cobro = cobrarTxt(it.c, it.red);
+      return '<div class="cob-item" data-red="' + esc(it.red) + '">' +
+        '<div><b class="cob-red">' + esc(it.red) + '</b>' +
+        '<div class="cob-sub">' + esc(it.c.plan || '') + (cobro ? ' · ' + esc(cobro) : '') + '</div></div>' +
+        '<span class="chip ' + cls + '">' + esc(chip) + '</span></div>';
+    }).join('');
+    $('nMorosos').textContent = state.morosos.length;
+    $('accCobRes').textContent = state.periodo ? state.morosos.length + ' sin pagar' : '';
+    $('cobPeriodo').textContent = state.periodo || '—';
+    $('btnMorosos').disabled = state.morosos.length === 0;
+  }
+
+  var vivo = { red: '', timer: null, inicio: 0, max: 0, escala: 50, ultimaLectura: 0 };
+
+  function vivoEstado(html) { $('vivoEst').innerHTML = html; }
+
+  function vivoPintar(b, s) {
+    var bm = b / 1e6, sm = s / 1e6;
+    vivo.max = Math.max(vivo.max, bm, sm);
+    var escala = Math.max(vivo.escala, Math.ceil(vivo.max * 1.1));
+    $('gMax').textContent = escala;
+    var sube = sm > bm;
+    var v = sube ? sm : bm;
+    $('gArc').style.strokeDashoffset = (100 - Math.min(1, v / escala) * 100).toFixed(1);
+    $('gNum').textContent = v < 10 ? v.toFixed(1) : Math.round(v);
+    $('gNum').classList.toggle('sube', sube);
+    $('gLbl').textContent = sube ? 'Mbps de subida' : 'Mbps de bajada';
+    $('gBoxDn').classList.toggle('on', !sube && v > 0);
+    $('gBoxUp').classList.toggle('on', sube);
+    $('gDn').textContent = bm.toFixed(1);
+    $('gUp').textContent = sm.toFixed(1);
+  }
+
+  function vivoParar(texto) {
+    if (vivo.timer) clearInterval(vivo.timer);
+    vivo.timer = null;
+    if (texto) vivoEstado(texto);
+    $('vivoOtra').classList.remove('hidden');
+  }
+
+  function vivoIniciar(red) {
+    vivoParar();
+    var c = state.clientes[red] || {};
+    var plan = parseInt(String(c.plan || ''), 10);
+    vivo = { red: red, timer: null, inicio: Date.now(), max: 0, escala: plan ? Math.ceil(plan * 1.3) : 50, ultimaLectura: 0 };
+    $('vivoTit').textContent = 'Consumo en vivo · ' + red;
+    $('vivoOtra').classList.add('hidden');
+    $('vivoCard').classList.remove('hidden');
+    vivoPintar(0, 0);
+    vivoEstado('Pidiendo al router… puede tardar hasta 1 minuto en empezar.');
+    $('vivoCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    api({ accion: 'vivo', red: red }).then(function (res) {
+      if (!res || !res.ok) {
+        if (res && res.auth) { sesionExpirada(res.error); return; }
+        vivoParar('No se pudo pedir la medición: ' + esc((res && res.error) || 'error'));
+        return;
+      }
+      aplicar(res); pintar();
+      vivo.timer = setInterval(vivoLeer, 3000);
+    }).catch(function (err) { vivoParar(esc(mensajeError(err))); });
+  }
+
+  function vivoLeer() {
+    var red = vivo.red;
+    if (!red || document.hidden) return;
+    var seg = Math.round((Date.now() - vivo.inicio) / 1000);
+    api({ accion: 'trafico', red: red }).then(function (r) {
+      if (!r || !r.ok || vivo.red !== red) return;
+      if (r.estado === 'esperando' || (r.edad > 20 && !vivo.ultimaLectura)) {
+        var o = null;
+        for (var i = 0; i < state.ordenes.length; i++) { var x = state.ordenes[i]; if (x.red === red && x.accion === 'vivo') { o = x; break; } }
+        if (o && (o.estado === 'error' || o.estado === 'vencida')) { vivoParar('⚠️ ' + esc(o.resultado || 'El router no pudo medir.')); return; }
+        if (seg > 110) { vivoParar('El router no respondió. Revisa que el automático (vga-ordenes) esté encendido.'); return; }
+        vivoEstado('Esperando al router… ' + seg + ' s');
+        if (seg % 15 < 3) listar(true);
+        return;
+      }
+      if (r.estado === 'error') { vivoParar('🔴 No se pudo leer: el cliente se desconectó.'); return; }
+      vivo.ultimaLectura = Date.now();
+      vivoPintar(r.b, r.s);
+      if (r.estado === 'fin') { vivoParar('Medición terminada (2 min).'); return; }
+      vivoEstado('<i></i>En vivo · actualizado hace ' + r.edad + ' s');
+    }).catch(function () { vivoEstado('Reconectando…'); });
+  }
+
+  var FILTROS = {
+    todas:     function () { return true; },
+    curso:     function (o) { return o.estado === 'pendiente' || o.estado === 'enviada'; },
+    listas:    function (o) { return o.estado === 'ejecutada'; },
+    problemas: function (o) { return o.estado === 'error' || o.estado === 'vencida'; }
+  };
+
+  function pintar() {
+    var cont  = $('lista');
+    var todos = state.ordenes;
+
+    $$('#tabs .tab').forEach(function (t) {
+      var n = todos.filter(FILTROS[t.getAttribute('data-f')]).length;
+      t.querySelector('b').textContent = n ? n : '';
+    });
+
+    var enCurso = todos.filter(FILTROS.curso).length;
+    $('accOrdRes').textContent = enCurso ? enCurso + ' en curso' : (todos.length ? todos.length + ' órdenes' : '');
+    var lista = todos.filter(FILTROS[state.filtro] || FILTROS.todas);
+
+    if (!lista.length) {
+      cont.innerHTML = '<p class="nota">' +
+        (todos.length ? 'Sin órdenes en este filtro.' : 'Todavía no hay órdenes.') + '</p>';
+      return;
+    }
+
+    cont.innerHTML = lista.map(function (o) {
+      var estado = String(o.estado || '');
+      var meta = [];
+      if (o.creada)    meta.push(esc(o.creada));
+      if (o.ejecutada) meta.push('→ ' + esc(o.ejecutada));
+
+      return '<article class="ord">' +
+        '<div class="ord-top">' +
+          '<b class="red">' + esc(o.red) + '</b>' +
+          '<span class="chip ' + esc(estado) + '">' + esc(estado || '—') + '</span>' +
+        '</div>' +
+        '<div class="ord-acc">' + esc(NOMBRES[o.accion] || o.accion) + '</div>' +
+        (meta.length ? '<div class="ord-meta">' + meta.join('  ') + '</div>' : '') +
+        (o.accion === 'aviso' ? '<div class="ord-res">' + (o.texto ? '“' + esc(o.texto) + '”' : '(quitar aviso)') + '</div>' : '') +
+        (o.resultado ? '<div class="ord-res">' + esc(o.resultado) + '</div>' : '') +
+        (estado === 'pendiente'
+          ? '<button class="cx" data-id="' + esc(o.id) + '" type="button">Cancelar orden</button>'
+          : '') +
+      '</article>';
+    }).join('');
+
+    $$('#lista .cx').forEach(function (b) {
+      b.onclick = function () { pedirCancelar(b.getAttribute('data-id'), b); };
+    });
+  }
+
+  function sesionExpirada(msg) {
+    borrarClave();
+    state.clave = '';
+    pararPoll();
+    mostrarPanel(false);
+    $('msgLogin').className = 'msg err';
+    $('msgLogin').textContent = msg || 'Clave incorrecta o sesión expirada.';
+    toast('Sesión cerrada', 'err');
+  }
+
+  function pararPoll() {
+    if (state.timer) clearInterval(state.timer);
+    state.timer = null;
+  }
+  function iniciarPoll() {
+    pararPoll();
+    state.timer = setInterval(function () {
+      pintarBanner(); // el aviso de nodo caído se revisa aunque el servidor no conteste
+      if (!state.clave || document.hidden || state.ocupado) return;
+      listar(true);
+    }, REFRESCO);
+  }
+
+  function listar(silencioso) {
+    if (state.ocupado || !state.clave) return Promise.resolve(false);
+
+    state.ocupado = true;
+    if (!silencioso) { $('ref').disabled = true; setSub('Actualizando…'); }
+
+    return api({ accion: 'listar' }).then(function (res) {
+      state.ocupado = false;
+      $('ref').disabled = false;
+
+      if (!res || !res.ok) {
+        if (res && res.auth) { sesionExpirada(res.error); return false; }
+        if (!silencioso) toast((res && res.error) || 'No se pudo actualizar.', 'err');
+        setSub('Error al actualizar', true);
+        return false;
+      }
+
+      aplicar(res);
+      pintar();
+      setSub('Actualizado ' + hora(state.ultima));
+      return true;
+
+    }).catch(function (err) {
+      state.ocupado = false;
+      $('ref').disabled = false;
+      if (!silencioso) toast(mensajeError(err), 'err');
+      setSub('Sin conexión', true);
+      return false;
+    });
+  }
+
+  function enviar(datos, btn, etiqueta) {
+    if (state.ocupado) { toast('Espera, hay una operación en curso.', 'info'); return Promise.resolve(false); }
+
+    state.ocupado = true;
+    accionesBloqueadas(true);
+    botonCargando(btn, true, etiqueta);
+
+    return api(datos).then(function (res) {
+      state.ocupado = false;
+      accionesBloqueadas(false);
+      botonCargando(btn, false);
+
+      if (!res || !res.ok) {
+        if (res && res.auth) { sesionExpirada(res.error); return false; }
+        toast((res && res.error) || 'No se pudo completar la orden.', 'err');
+        return false;
+      }
+
+      if (datos.accion === 'crear' && datos.red && datos.tipo) PENDIENTE[datos.red] = { tipo: datos.tipo, plan: datos.plan || '', id: res.orden || '', t: Date.now() };
+      if (datos.accion === 'crear' && res.orden) abrirOrden(datos, res.orden);
+      aplicar(res);
+      pintar();
+      setSub('Actualizado ' + hora(state.ultima));
+      return true;
+
+    }).catch(function (err) {
+      state.ocupado = false;
+      accionesBloqueadas(false);
+      botonCargando(btn, false);
+      toast(mensajeError(err), 'err');
+      return false;
+    });
+  }
+
+  /* ---------- Control de VGA TV (v15): cuentas de TV desde el panel ----------
+   * Lee la TV con "cliente". Cambia paquete, estado y contraseña, crea cuentas y genera enlaces de activación
+   * con las acciones tv_* del Apps Script. El navegador solo habla con el Apps Script: nunca ve claves del Worker. */
+  var PAQUETES_TV = { doble_play: 'Doble Play 30', doble_plus: 'Doble Play 50' };
+  var MIN_CLAVE_TV = 8;
+  var OPERADOR_KEY = 'vgaPanelOperador';
+  var PORTAL_ACTIVAR = 'https://vgafibra.github.io/activar/';   // página real de activación: fija, no depende de la carpeta del panel
+  var tv = { red: '', datos: null, error: '', cargando: false, enlace: null };
+
+  try { $('tvOperador').value = localStorage.getItem(OPERADOR_KEY) || ''; } catch (e) {}
+  $('tvOperador').addEventListener('input', function () {   // se recuerda al escribirlo, no solo al guardar
+    try { localStorage.setItem(OPERADOR_KEY, $('tvOperador').value.trim()); } catch (e) {}
+  });
+
+  function tvMsg(texto, tipo) {
+    var el = $('tvMsg');
+    el.textContent = texto || '';
+    el.className = 'tv-msg' + (texto ? ' show ' + (tipo === 'err' ? 'err' : 'ok') : '');
+  }
+
+  /* Quién opera: se pide en cada cambio de TV y se recuerda en este navegador. Queda en la bitácora del Worker. */
+  function tvOperador() {
+    var op = ($('tvOperador').value || '').trim();
+    if (op.length < 2 || op.length > 40) {
+      tvMsg('Escribe tu nombre en “Quién opera” (de 2 a 40 letras) antes de guardar.', 'err');
+      $('tvOperador').focus();
+      return '';
+    }
+    try { localStorage.setItem(OPERADOR_KEY, op); } catch (e) {}
+    return op;
+  }
+
+  function limpiarClavesTv(ids) {
+    ids.forEach(function (id) { $(id).value = ''; });
+  }
+
+  /* El Worker da el vencimiento en UTC ("2026-12-12 18:00:00"). Se muestra en hora local. */
+  function fechaTv(utc) {
+    var d = new Date(String(utc).replace(' ', 'T') + 'Z');
+    return isNaN(d) ? String(utc) : d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  function tvPintar() {
+    var red = $('red').value, d = tv.datos, el = $('tvFicha');
+    var bloq = !!SOLO_PERFIL[red];
+    var ocupado = !red || tv.cargando || state.ocupado;
+    var sinDatos = !d || !!tv.error;
+    var conCuenta = !!red && !!d && !tv.error && !tv.cargando;
+    var sinCuenta = !!red && !d && !tv.error && !tv.cargando;
+    var enlaceVisible = conCuenta && !!tv.enlace && tv.enlace.red === red;
+
+    if (!red) el.innerHTML = '<div class="f-nota">Elige una red para ver su TV.</div>';
+    else if (tv.cargando) el.innerHTML = '<div class="f-nota">Consultando la TV de ' + esc(red) + '…</div>';
+    else if (tv.error) el.innerHTML = '<div class="f-nota">No pude leer la TV de ' + esc(red) + ': ' + esc(tv.error) + '</div>';
+    else if (!d) el.innerHTML = '<div class="f-nota">' + esc(red) + ' no tiene cuenta de TV. Se crea sola cuando la cambias a Doble Play.</div>';
+    else el.innerHTML =
+      '<div class="f-cel"><span>Usuario TV</span><b>' + esc(d.usuario) + '</b></div>' +
+      '<div class="f-cel"><span>Paquete</span><b>' + esc(PAQUETES_TV[d.paquete] || d.paquete || '—') + '</b></div>' +
+      '<div class="f-cel ' + (d.activa ? 'ok' : 'debe') + '"><span>Estado</span><b>' + (d.activa ? 'Activa' : 'Suspendida') + '</b></div>' +
+      '<div class="f-cel"><span>Contraseña</span><b>' + (d.tiene_contrasena ? 'Sí' : 'No') + '</b></div>';
+
+    /* Qué bloques se ven: crear si no hay cuenta; paquete, contraseña y enlace si la hay */
+    $('tvBloqueCuenta').classList.toggle('hidden', !conCuenta);
+    $('tvBloqueClave').classList.toggle('hidden', !conCuenta);
+    $('tvBloqueEnlace').classList.toggle('hidden', !conCuenta);
+
+    $('tvEstado').disabled  = ocupado || sinDatos || bloq;
+    if (!$('tvEstado').dataset.orig) {   // no tocar el botón mientras muestra su “cargando”
+      $('tvEstado').className   = 'btn ' + (d && d.activa === false ? 'b-pago' : 'b-sus');
+      $('tvEstado').textContent = d && d.activa === false ? '✅ Activar TV' : '⛔ Suspender TV';
+    }
+
+    ['tvClave', 'tvClave2', 'tvGuardarClave', 'tvEnlaceBtn'].forEach(function (id) {
+      $(id).disabled = ocupado || sinDatos;
+    });
+    $('tvEnlaceCaja').classList.toggle('hidden', !enlaceVisible);
+    if (enlaceVisible) {
+      $('tvEnlaceTexto').value = tv.enlace.url;
+      $('tvEnlaceVence').textContent = 'Vence el ' + fechaTv(tv.enlace.vence) + '. Envíaselo solo al cliente. Si generas otro, este deja de servir.';
+    }
+
+    var todoOff = ocupado || bloq || !!tv.error;
+    $('tvSuspTodo').disabled = todoOff;
+    $('tvRestTodo').disabled = todoOff;
+
+    var nota = '';
+    if (bloq) nota = red + ' solo admite cambio de plan: no se suspende ni restaura.';
+    else if (sinCuenta) nota = 'Sin cuenta de TV: suspender o restaurar todo afecta solo internet.';
+    $('tvNota').textContent = nota;
+  }
+
+  /* Carga la TV de una red desde el servidor. Si el usuario cambia de red mientras tanto, la respuesta vieja se descarta. */
+  function tvCargar(red) {
+    red = red || '';
+    if (red !== tv.red) {   // otra red: se borran el enlace y las contraseñas escritas
+      tv.enlace = null;
+      tvMsg('', 'ok');
+      limpiarClavesTv(['tvClave', 'tvClave2']);
+    }
+    tv.red = red; tv.datos = null; tv.error = ''; tv.cargando = !!red;
+    tvPintar();
+    if (!red) return Promise.resolve(false);
+    return api({ accion: 'cliente', red: red }).then(function (res) {
+      if (tv.red !== red) return false;
+      tv.cargando = false;
+      if (!res || !res.ok) {
+        if (res && res.auth) { sesionExpirada(res.error); return false; }
+        tv.error = (res && res.error) || 'No se pudo consultar la TV.';
+      } else if (res.tv_error) {
+        tv.error = res.tv_error;
+      } else {
+        tv.datos = res.tv || null;
+      }
+      tvPintar();
+      return true;
+    }).catch(function (err) {
+      if (tv.red !== red) return false;
+      tv.cargando = false;
+      tv.error = mensajeError(err);
+      tvPintar();
+      return false;
+    });
+  }
+
+  /* Envía una acción de TV. Si sale bien, actualiza el panel y vuelve a leer la TV; si no, muestra el motivo.
+   * alOk (opcional) recibe la respuesta cuando sale bien: sirve para el enlace y para borrar las contraseñas. */
+  function tvEnviar(datos, btn, etiqueta, okTxt, alOk) {
+    if (state.ocupado) { toast('Espera, hay una operación en curso.', 'info'); return Promise.resolve(false); }
+    state.ocupado = true;
+    tvMsg('', 'ok');
+    tvPintar();
+    botonCargando(btn, true, etiqueta);
+
+    function terminar() { state.ocupado = false; botonCargando(btn, false); }
+    function fallar(m) {
+      terminar();
+      tvMsg('✕ ' + m, 'err');
+      toast(m, 'err');
+      tvPintar();
+      return false;
+    }
+
+    return api(datos).then(function (res) {
+      if (!res || !res.ok) {
+        if (res && res.auth) { terminar(); sesionExpirada(res.error); return false; }
+        return fallar((res && res.error) || 'No se pudo completar la acción.');
+      }
+      terminar();
+      if (alOk) alOk(res);
+      aplicar(res);
+      pintar();
+      setSub('Actualizado ' + hora(state.ultima));
+      tvMsg('✓ ' + okTxt, 'ok');
+      toast(okTxt, 'ok');
+      tvCargar(datos.red);
+      return true;
+    }).catch(function (err) {
+      return fallar(mensajeError(err));
+    });
+  }
+
+  $('tvRef').onclick = function () { tvCargar($('red').value); };
+
+  $('tvEstado').onclick = function () {
+    var red = $('red').value, d = tv.datos, btn = $('tvEstado');
+    if (!red || !d) return;
+    var op = tvOperador();
+    if (!op) return;
+    var activar = d.activa === false;
+    confirmar(activar ? 'Activar TV' : 'Suspender TV',
+      'La TV de ' + red + ' (' + d.usuario + ') ' + (activar ? 'quedará activa.' : 'quedará suspendida.'),
+      !activar, activar ? 'Activar' : 'Suspender', null).then(function (si) {
+      if (!si) return;
+      tvEnviar({ accion: 'tv_estado', red: red, activo: activar, operador: op }, btn, activar ? 'Activando…' : 'Suspendiendo…',
+        'TV de ' + red + (activar ? ' activada.' : ' suspendida.'));
+    });
+  };
+
+  $('tvGuardarClave').onclick = function () {
+    var red = $('red').value, btn = $('tvGuardarClave');
+    var c1 = $('tvClave').value, c2 = $('tvClave2').value;
+    if (!red || !tv.datos) return;
+    if (c1.length < MIN_CLAVE_TV) return tvMsg('La contraseña debe tener al menos ' + MIN_CLAVE_TV + ' caracteres.', 'err');
+    if (c1 !== c2) return tvMsg('Las dos contraseñas no coinciden.', 'err');
+    var op = tvOperador();
+    if (!op) return;
+    tvEnviar({ accion: 'tv_clave', red: red, operador: op, password: c1 }, btn, 'Guardando…',
+      'Contraseña de TV de ' + red + ' guardada. Comunícasela al cliente; aquí no se vuelve a mostrar.',
+      function () { limpiarClavesTv(['tvClave', 'tvClave2']); });
+  };
+
+  $('tvEnlaceBtn').onclick = function () {
+    var red = $('red').value, btn = $('tvEnlaceBtn');
+    if (!red || !tv.datos) return;
+    var op = tvOperador();
+    if (!op) return;
+    confirmar('Generar enlace de activación',
+      'Se creará un enlace nuevo para la TV de ' + red + ' (' + tv.datos.usuario + '). Los enlaces anteriores de esa cuenta dejarán de servir. Vence en 72 horas.',
+      false, 'Generar', null).then(function (si) {
+      if (!si) return;
+      tvEnviar({ accion: 'tv_enlace', red: red, operador: op }, btn, 'Generando…',
+        'Enlace de activación generado para ' + red + '.',
+        function (res) {
+          if (!res || !res.enlace) return;
+          tv.enlace = { red: red, url: PORTAL_ACTIVAR + '#t=' + res.enlace.token, vence: res.enlace.expira };
+        });
+    });
+  };
+
+  $('tvCopiar').onclick = function () {
+    var campo = $('tvEnlaceTexto');
+    function listo() { tvMsg('Enlace copiado.', 'ok'); }
+    function falla() { campo.focus(); campo.select(); tvMsg('No se pudo copiar solo. Selecciona el enlace y cópialo a mano.', 'err'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(campo.value).then(listo, falla);
+    else falla();
+  };
+
+  $('tvSuspTodo').onclick = function () {
+    var red = $('red').value, sinTv = !tv.datos, btn = $('tvSuspTodo');
+    if (!red) return;
+    var op = tvOperador();
+    if (!op) return;
+    confirmar('Suspender internet y TV',
+      'Se suspenderá el internet' + (sinTv ? '' : ' y la TV') + ' de ' + red + '. Para confirmar, escribe ' + red + '.',
+      true, 'Suspender todo', red).then(function (si) {
+      if (!si) return;
+      tvEnviar({ accion: 'suspender_todo', red: red, operador: op }, btn, 'Suspendiendo…',
+        sinTv ? 'Internet de ' + red + ' suspendido.' : 'Internet y TV de ' + red + ' suspendidos.');
+    });
+  };
+
+  $('tvRestTodo').onclick = function () {
+    var red = $('red').value, sinTv = !tv.datos, btn = $('tvRestTodo');
+    if (!red) return;
+    var op = tvOperador();
+    if (!op) return;
+    confirmar('Restaurar internet y TV',
+      'Se restaurará el internet' + (sinTv ? '' : ' y la TV') + ' de ' + red + '.',
+      false, 'Restaurar todo', null).then(function (si) {
+      if (!si) return;
+      tvEnviar({ accion: 'restaurar_todo', red: red, operador: op }, btn, 'Restaurando…',
+        sinTv ? 'Internet de ' + red + ' restaurado.' : 'Internet y TV de ' + red + ' restaurados.');
+    });
+  };
+
+  var TEXTOS = {
+    pago:      { t: 'Registrar pago', txt: 'Se registrará el pago y se reactivará la red {R}.', ok: 'Pago registrado para {R}.', btn: 'Registrar', peligro: false },
+    reducir:   { t: 'Reducir velocidad', txt: 'La red {R} quedará limitada a 1 Mbps.', ok: 'Reducción enviada a {R}.', btn: 'Reducir', peligro: true },
+    suspender: { t: 'Suspender red', txt: 'La red {R} se suspenderá y mostrará el portal de pago.', ok: 'Suspensión enviada a {R}.', btn: 'Suspender', peligro: true },
+    restaurar: { t: 'Restaurar plan', txt: 'La red {R} quitará la reducción y regresará a su plan anterior. Se cortará su sesión para que aplique ya.', ok: 'Restauración enviada a {R}.', btn: 'Restaurar', peligro: false },
+    perfil:    { t: 'Cambiar plan', txt: 'La red {R} cambiará a {P}. Se cortará su sesión para que aplique ya.', ok: 'Cambio de plan enviado a {R}.', btn: 'Cambiar', peligro: false },
+    booster:   { t: 'Booster de velocidad', txt: 'La red {R} tendrá {P}. Se cortará su sesión para que aplique ya.', ok: 'Booster enviado a {R}.', btn: 'Aplicar', peligro: false }
+  };
+
+  $$('[data-acc]').forEach(function (btn) {
+    btn.onclick = function () {
+      var tipo = btn.getAttribute('data-acc');
+      var red  = $('red').value;
+      var c    = TEXTOS[tipo];
+      if (!c || !red) return;
+
+      var cli = state.clientes[red];
+      var extra = cli ? ' ' + cli.plan + ' · ' + cli.estatus + '.' : '';
+      var plan = tipo === 'perfil' ? $('perfil').value : tipo === 'booster' ? $('booster').value : '';
+      if (tipo === 'perfil' && !plan) { toast('Elige Doble Play 30 o Doble Play 50 antes de cambiar el plan.', 'err'); return; }
+      if (tipo === 'perfil' && PAQUETE_DE_PLAN[plan] && !tvOperador()) return;
+      var exigir = tipo === 'suspender' ? red : null;
+      var txt = c.txt.replace('{R}', red).replace('{P}', etiquetaPlan(plan));
+      if (tipo === 'perfil' && PAQUETE_DE_PLAN[plan]) txt += tv.datos ? ' Su TV también cambiará a ' + PAQUETES_TV[PAQUETE_DE_PLAN[plan]] + '.' : ' Como no tiene TV, se le creará su cuenta y un enlace de activación.';
+      txt += extra + (exigir ? ' Para confirmar, escribe ' + red + '.' : '');
+      confirmar(c.t, txt, c.peligro, c.btn, exigir).then(function (si) {
+        if (!si) return;
+        if (tipo === 'perfil' && PAQUETE_DE_PLAN[plan]) return planCompleto(red, plan, btn, c);
+        return enviar({ accion: 'crear', red: red, tipo: tipo === 'booster' ? 'perfil' : tipo, plan: plan }, btn, 'Enviando…')
+          .then(function (ok) { if (ok) toast(c.ok.replace('{R}', red), 'ok'); });
+      });
+    };
+  });
+
+  /* Ventana de progreso: aparece al mandar una orden y sigue su estado hasta que el router la aplica */
+  var ordenActiva = null, ordenTimer = null, ordenDesde = 0;
+  var ORDEN_ESPERA_MS = 90000;   // si el router no toma la orden en este tiempo, la ventana lo dice
+  var PASOS_TXT = ['Enviada al servidor', 'Tomada por el router', 'Aplicada en la red'];
+  var PASO_ICO = { ok: '✓', run: '…', wait: '○', err: '✕' };
+
+  /* Traduce el estado de la orden a los tres pasos. Función pura: se puede probar sin navegador. */
+  function pasosOrden(estado, ahora, desde, resultado) {
+    var r = { pasos: ['ok', 'run', 'wait'], msg: '', cls: '', final: false };
+    if (estado === 'enviada') r.pasos = ['ok', 'ok', 'run'];
+    else if (estado === 'ejecutada') { r.pasos = ['ok', 'ok', 'ok']; r.msg = 'Listo: la orden se aplicó en la red.'; r.cls = 'ok'; r.final = true; }
+    else if (estado === 'error') { r.pasos = ['ok', 'ok', 'err']; r.msg = 'No se aplicó en la red' + (resultado ? ': ' + resultado : '.'); r.cls = 'err'; r.final = true; }
+    else if (estado === 'vencida') { r.pasos = ['ok', 'err', 'wait']; r.msg = 'El router no tomó la orden a tiempo. Revisa que esté encendido.'; r.cls = 'err'; r.final = true; }
+    else if (estado === 'cancelada') { r.pasos = ['ok', 'wait', 'wait']; r.msg = 'La orden se canceló antes de aplicarse.'; r.final = true; }
+    else if (ahora - desde > ORDEN_ESPERA_MS) r.msg = 'El router todavía no toma la orden. Si el nodo no responde, verás el aviso arriba.';
+    return r;
+  }
+
+  function abrirOrden(datos, id) {
+    var c = TEXTOS[datos.tipo];
+    ordenActiva = { id: id };
+    ordenDesde = Date.now();
+    $('oReq').textContent = (c ? c.t : 'Orden') + ' · ' + datos.red + (datos.tipo === 'perfil' ? ' → ' + datos.plan : '');
+    $('oCerrar').textContent = 'Cerrar';
+    $('ordenModal').classList.remove('hidden');
+    if (ordenTimer) clearInterval(ordenTimer);
+    ordenTimer = setInterval(function () {
+      if (!ordenActiva) return;
+      if (!state.ocupado && !document.hidden) listar(true);
+      pintarOrden();
+    }, 5000);
+    pintarOrden();
+  }
+
+  function pintarOrden() {
+    if (!ordenActiva) return;
+    var o = ordenPorId(ordenActiva.id);
+    var r = pasosOrden(o ? o.estado : 'pendiente', Date.now(), ordenDesde, o ? o.resultado : '');
+    $('oPasos').innerHTML = PASOS_TXT.map(function (t, i) {
+      return '<li class="' + r.pasos[i] + '"><span class="paso-ico">' + PASO_ICO[r.pasos[i]] + '</span><span>' + esc(t) + '</span></li>';
+    }).join('');
+    $('oMsg').textContent = r.msg;
+    $('oMsg').className = 'orden-msg ' + r.cls;
+    if (r.final) {
+      if (ordenTimer) { clearInterval(ordenTimer); ordenTimer = null; }
+      $('oCerrar').textContent = 'Listo';
+    }
+  }
+
+  function cerrarOrden() {
+    ordenActiva = null;
+    if (ordenTimer) { clearInterval(ordenTimer); ordenTimer = null; }
+    $('ordenModal').classList.add('hidden');
+  }
+
+  function pedirCancelar(id, btn) {
+    if (!id) return;
+    confirmar('Cancelar orden', 'Se cancelará la orden ' + id + ' si aún no se ha ejecutado.', false, 'Sí, cancelar')
+      .then(function (si) {
+        if (!si) return;
+        enviar({ accion: 'cancelar', id: id }, btn, 'Cancelando…')
+          .then(function (ok) { if (ok) toast('Orden cancelada.', 'ok'); });
+      });
+  }
+
+  function entrar() {
+    if ($('entrar').disabled) return;
+    var clave = $('clave').value.trim() || leerClave();
+    if (!clave) { $('clave').focus(); return; }
+
+    state.clave = clave;
+    $('msgLogin').className = 'msg';
+    $('msgLogin').textContent = '';
+    botonCargando($('entrar'), true, 'Entrando…');
+
+    api({ accion: 'listar' }).then(function (res) {
+      botonCargando($('entrar'), false);
+
+      if (!res || !res.ok) {
+        state.clave = '';
+        $('msgLogin').className = 'msg err';
+        $('msgLogin').textContent = (res && res.error) || 'No se pudo entrar.';
+        return;
+      }
+
+      if ($('recordar').checked) guardarClave(clave); else borrarClave();
+
+      $('clave').value = '';
+      aplicar(res);
+      mostrarPanel(true);
+      pintar();
+      setSub('Actualizado ' + hora(state.ultima));
+      iniciarPoll();
+
+    }).catch(function (err) {
+      botonCargando($('entrar'), false);
+      state.clave = '';
+      $('msgLogin').className = 'msg err';
+      $('msgLogin').textContent = mensajeError(err);
+    });
+  }
+
+  function mostrarLogin(msg) {
+    $('vCargando').classList.add('hidden');
+    $('vLogin').classList.remove('hidden');
+    setSub('Uso interno · ejecución en menos de 1 min');
+    $('msgLogin').className = 'msg err';
+    $('msgLogin').textContent = msg;
+  }
+
+  function autoEntrar() {
+    var guardada = leerClave();
+    if (!guardada) return;
+
+    state.clave = guardada;
+    $('vLogin').classList.add('hidden');
+    $('vCargando').classList.remove('hidden');
+    setSub('Conectando…');
+
+    api({ accion: 'listar' }).then(function (res) {
+      if (!res || !res.ok) {
+        state.clave = '';
+        if (res && res.auth) {
+          borrarClave();
+          mostrarLogin(res.error || 'Clave incorrecta o sesión expirada. Escríbela de nuevo.');
+        } else {
+          /* Error de red o del servidor: la clave se conserva para reintentar */
+          mostrarLogin((res && res.error || 'No se pudo conectar con el servidor.') + ' Toca Entrar para reintentar.');
+        }
+        return;
+      }
+      aplicar(res);
+      mostrarPanel(true);
+      pintar();
+      setSub('Actualizado ' + hora(state.ultima));
+      iniciarPoll();
+
+    }).catch(function (err) {
+      state.clave = '';
+      mostrarLogin(mensajeError(err) + ' Toca Entrar para reintentar.');
+    });
+  }
+
+  $('btnMorosos').onclick = function () {
+    var n = state.morosos.length;
+    if (!n) { toast('No hay morosos por marcar.', 'info'); return; }
+    var antes = new Date().getDate() < 20
+      ? ' Todavía no empieza la ventana de pago (día 20): quien pague después también quedaría marcado.' : '';
+    confirmar('Marcar morosos', n + ' redes sin pago en ' + state.periodo + ': ' + state.morosos.join(', ') +
+      '. Solo se marcan; nadie se reduce hasta el día 30.' + antes, false, 'Marcar').then(function (si) {
+      if (!si) return;
+      enviar({ accion: 'mora' }, $('btnMorosos'), 'Marcando…').then(function (ok) {
+        if (ok) toast('Orden enviada. Se confirma en un minuto.', 'ok');
+      });
+    });
+  };
+  $('cobLista').addEventListener('click', function (e) {
+    var it = e.target.closest ? e.target.closest('.cob-item') : null;
+    if (!it) return;
+    $('red').value = it.getAttribute('data-red');
+    pintarFicha();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  $$('#cobTabs .tab').forEach(function (t) {
+    t.onclick = function () {
+      state.cobFiltro = t.getAttribute('data-cf');
+      $$('#cobTabs .tab').forEach(function (x) { x.classList.toggle('on', x === t); });
+      pintarCobranza();
+    };
+  });
+
+  $('entrar').onclick = entrar;
+  $('clave').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrar(); });
+
+  $('salir').onclick = function () {
+    borrarClave();
+    state.clave = '';
+    pararPoll();
+    mostrarPanel(false);
+    $('msgLogin').className = 'msg';
+    $('msgLogin').textContent = '';
+    $('clave').value = '';
+    $('lista').innerHTML = '<p class="nota">Cargando…</p>';
+  };
+
+  $('ref').onclick = function () { listar(false); };
+  $('red').onchange = function () { ponerPerfil(); pintarFicha(); tvCargar($('red').value); };
+  $('cobBuscar').addEventListener('input', pintarCobranza);
+  $('ficha').addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'btnVivo') vivoIniciar($('red').value);
+  });
+  $('vivoCerrar').onclick = function () { vivoParar(); vivo.red = ''; $('vivoCard').classList.add('hidden'); };
+  $('vivoOtra').onclick = function () { if (vivo.red) vivoIniciar(vivo.red); };
+
+  $('avTexto').oninput = function () { $('avCnt').textContent = $('avTexto').value.length + ' / 120'; };
+  $('avPublicar').onclick = function () {
+    var t = $('avTexto').value.trim();
+    if (!t) { toast('Escribe el aviso primero.', 'err'); $('avTexto').focus(); return; }
+    var z = $('avZona').value.trim();
+    confirmar('Publicar aviso', $('avEstado').value + (z ? ' en ' + z : '') + '. Tus clientes verán: “' + t + '”', false, 'Publicar').then(function (si) {
+      if (!si) return;
+      enviar({ accion: 'aviso', texto: t, estado: $('avEstado').value, zona: $('avZona').value.trim() }, $('avPublicar'), 'Publicando…').then(function (ok) {
+        if (ok) { $('avTexto').value = ''; $('avCnt').textContent = '0 / 120'; toast('Aviso publicado en la app.', 'ok'); }
+      });
+    });
+  };
+  $('avQuitar').onclick = function () {
+    confirmar('Quitar aviso', 'La app volverá a mostrar “La Vega, El Zapote y El Granero operando con normalidad.”', false, 'Quitar').then(function (si) {
+      if (!si) return;
+      enviar({ accion: 'aviso', texto: '' }, $('avQuitar'), 'Quitando…').then(function (ok) { if (ok) toast('Red en estado Normal.', 'ok'); });
+    });
+  };
+
+  $$('#tabs .tab').forEach(function (t) {
+    t.onclick = function () {
+      state.filtro = t.getAttribute('data-f');
+      $$('#tabs .tab').forEach(function (x) { x.classList.toggle('on', x === t); });
+      pintar();
+    };
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.clave && !state.ocupado) listar(true);
+  });
+  window.addEventListener('online', function () {
+    if (state.clave && !state.ocupado) listar(true);
+  });
+
+  /* Secciones plegables */
+  $$('[data-acc-toggle]').forEach(function (b) {
+    b.onclick = function () {
+      var sec = $(b.getAttribute('data-acc-toggle'));
+      var abierto = sec.classList.toggle('is-open');
+      sec.querySelector('.acc-body').classList.toggle('hidden', !abierto);
+      b.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    };
+  });
+
+  $('incPeriodo').onchange = pintarIncidencias;
+  $('oCerrar').onclick = cerrarOrden;
+  $('btnFalla').onclick = function () {
+    $('avEstado').value = 'Incidencia';
+    $('avTexto').value = 'Falla eléctrica en la zona. Estamos verificando el suministro de energía. El servicio de internet se ve afectado.';
+    $('avCnt').textContent = $('avTexto').value.length + ' / 120';
+    if (!$('secAviso').classList.contains('is-open')) document.querySelector('[data-acc-toggle="secAviso"]').click();
+    $('secAviso').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  pintarBitacora();
+  versionApi();
+  mostrarPanel(false);
+  autoEntrar();
+})();
+</script>
+<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); }</script>
+</body>
+</html>
